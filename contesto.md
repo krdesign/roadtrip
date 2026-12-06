@@ -15,3 +15,7 @@
 - Ogni cartella `1-…`/`5-…` contiene `content.md` (testo), immagini e una `demo/` HTML/CSS (tranne la parte 5).
 - `assets/design.fw.png`: mockup grafico. Sito finito sul branch `gh-pages` dell'originale.
 - Aggiunte nostre: `contesto.md`, `omdb-mcp/`.
+
+## 2026-12-06 — Riorganizzazione
+- Vecchio tutorial spostato in `old/` (con il suo README). Focus ora su `omdb-mcp/`.
+- Nuovo `README.md` in root che punta a `omdb-mcp/` e `old/`.
