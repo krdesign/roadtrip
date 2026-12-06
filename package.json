@@ -1,0 +1,13 @@
+{
+  "name": "movie-trip",
+  "private": true,
+  "type": "module",
+  "workspaces": ["omdb", "server", "mcp", "web"],
+  "scripts": {
+    "dev": "npm run dev -w web & npm run dev -w server",
+    "build": "npm run build -w web",
+    "start": "npm start -w server",
+    "mcp": "npm start -w mcp",
+    "test": "node --test omdb/*.test.js"
+  }
+}

@@ -1,0 +1,1 @@
+{"name":"@movie-trip/mcp","version":"0.1.0","type":"module","bin":{"movie-trip-mcp":"index.js"},"scripts":{"start":"node index.js"},"dependencies":{"@modelcontextprotocol/sdk":"^1.32.2","@movie-trip/omdb":"^0.1.0","zod":"^4.6.7"}}
