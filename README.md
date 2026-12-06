@@ -21,6 +21,14 @@ npm test
 ```
 Senza chiave o server l'app parte in **modalità demo** con 6 titoli d'esempio.
 
+## Sicurezza
+- Chiave OMDb solo lato server (variabile d'ambiente, mai nel frontend né nei log).
+- Input validati con **zod** (API e MCP condividono gli stessi schemi in `omdb/schemas.js`).
+- **helmet** (CSP, HSTS, nosniff, niente `x-powered-by`), **express-rate-limit** (60 richieste/min per IP sulle API).
+- Cache **lru-cache** limitata (500 voci, 1 ora).
+- Errori interni e problemi di chiave non vengono mostrati al client.
+- Il server ascolta su `127.0.0.1` per default (`HOST=0.0.0.0` per esporlo; dietro un proxy imposta `TRUST_PROXY=1`).
+
 ## Server MCP
 Claude Code:
 ```bash

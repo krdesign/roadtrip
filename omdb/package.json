@@ -1,1 +1,1 @@
-{ "name": "@movie-trip/omdb", "version": "0.1.0", "type": "module", "main": "index.js" }
+{"name":"@movie-trip/omdb","version":"0.1.0","type":"module","main":"index.js","dependencies":{"lru-cache":"^11.5.4","zod":"^4.6.7"}}

@@ -27,3 +27,10 @@
 - Artefatto pubblicato: "Movie Trip" https://claude.ai/artifact/NLoRHmjci6ZjbZjK7j9HiE (slug acd3a66b-8b8a-4b17-af53-7ca37bdae8b7), capability mcp dichiarata. Si ripubblica da `web/dist` dopo `npm run build`.
 - Non testato con chiave reale (rete del container blocca omdbapi.com).
 - Prossimi passi possibili: versione mobile (PWA o React Native/Expo), deploy del server Node.
+
+## 2026-12-06 — Revisione sicurezza
+- Aggiunte librerie: helmet, express-rate-limit, zod (validazione), lru-cache (cache limitata), supertest (test).
+- Server diviso in `server/src/app.js` (createApp, testabile) e `index.js` (avvio, default 127.0.0.1).
+- Schemi zod condivisi in `omdb/schemas.js` usati da API e MCP.
+- Errori: client vede solo messaggi previsti; chiave non valida → 502 generico; errori di rete senza URL (evita leak della chiave).
+- 9 test passano (`npm test`); npm audit: 0 vulnerabilità. Frontend: nessun HTML grezzo.

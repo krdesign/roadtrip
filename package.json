@@ -8,6 +8,6 @@
     "build": "npm run build -w web",
     "start": "npm start -w server",
     "mcp": "npm start -w mcp",
-    "test": "node --test omdb/*.test.js"
+    "test": "node --test omdb/*.test.js server/src/*.test.js"
   }
 }

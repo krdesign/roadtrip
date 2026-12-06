@@ -1,4 +1,7 @@
 // Client OMDb condiviso da server API e server MCP.
+import { LRUCache } from 'lru-cache';
+
+export * as schemas from './schemas.js';
 const OMDB_URL = 'https://www.omdbapi.com/';
 
 export class OmdbError extends Error {
@@ -15,8 +18,9 @@ function statusFor(message) {
   return 502;
 }
 
-export function createOmdb({ apiKey = process.env.OMDB_API_KEY, fetchImpl = fetch, ttlMs = 60 * 60 * 1000 } = {}) {
-  const cache = new Map();
+export function createOmdb({ apiKey = process.env.OMDB_API_KEY, fetchImpl = fetch, ttlMs = 60 * 60 * 1000, maxEntries = 500 } = {}) {
+  // Cache limitata: tante ricerche diverse non possono far crescere la memoria senza fine.
+  const cache = new LRUCache({ max: maxEntries, ttl: ttlMs });
 
   async function call(params) {
     if (!apiKey) throw new OmdbError('Variabile OMDB_API_KEY non impostata.', 500);
@@ -26,21 +30,22 @@ export function createOmdb({ apiKey = process.env.OMDB_API_KEY, fetchImpl = fetc
     }
     const cacheKey = url.search;
     const hit = cache.get(cacheKey);
-    if (hit && hit.expires > Date.now()) return hit.data;
+    if (hit) return hit;
 
     url.searchParams.set('apikey', apiKey);
     let data;
     try {
       const res = await fetchImpl(url, { signal: AbortSignal.timeout(15000) });
       data = await res.json();
-    } catch (err) {
-      throw new OmdbError(`OMDb non raggiungibile: ${err.message}`);
+    } catch {
+      // Niente dettagli dell'errore di rete: potrebbero contenere l'URL con la chiave.
+      throw new OmdbError('OMDb non raggiungibile.');
     }
     if (data.Response === 'False') {
       const msg = data.Error || 'Errore OMDb sconosciuto';
       throw new OmdbError(msg, statusFor(msg));
     }
-    cache.set(cacheKey, { data, expires: Date.now() + ttlMs });
+    cache.set(cacheKey, data);
     return data;
   }
 
