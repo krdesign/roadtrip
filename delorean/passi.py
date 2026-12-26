@@ -140,12 +140,13 @@ def canopy():
     q = lambda c, *p: tris.append(f"4 {c} " + " ".join(f"{v:g}" for pt in (p[::-1] if c != TCLEAR else p) for v in pt))
     for k, ((x0, y0, w0), (x1, y1, w1)) in enumerate(zip(prof, prof[1:])):
         roof = k == 1
-        q(LGRAY if roof else TCLEAR, (x0, y0, -w0), (x1, y1, -w1), (x1, y1, w1), (x0, y0, w0))
+        q(16 if roof else TCLEAR, (x0, y0, -w0), (x1, y1, -w1), (x1, y1, w1), (x0, y0, w0))
+        if roof: custom["tetto.dat"] = "0 tetto\n" + tris.pop()
         for s in (1, -1):
             q(TCLEAR, (x0, base, 66*s), (x1, base, 66*s), (x1, y1, w1*s), (x0, y0, w0*s))
     custom["parabrezza.dat"] = "0 parabrezza\n" + "\n".join(tris)
     pillars = [tube(LGRAY, [(x, y, w*s) for x, y, w in prof], 4) for s in (1, -1)]
-    return ["1 16 0 0 0 1 0 0 0 1 0 0 0 1 parabrezza.dat"] + pillars
+    return ["1 16 0 0 0 1 0 0 0 1 0 0 0 1 parabrezza.dat", f"1 {LGRAY} 0 0 0 1 0 0 0 1 0 0 0 1 tetto.dat"] + pillars
 step(*canopy(), n=93)
 # --- Paraurti anteriore (94-102)
 for_front = []
