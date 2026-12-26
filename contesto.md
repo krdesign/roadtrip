@@ -16,3 +16,4 @@
 - Revisione col manuale (segnalazioni utente): telaio con spigoli e supporto a U (passi 1-13 ok), un solo volante, specchietti (69/76), sedili, minifigure (capelli di Doc, chiave, busti), frontale, coda, parafanghi, cavi, adesivi.
 - Strumento di confronto: `viewer.manual(passo)` usa la stessa angolazione del manuale.
 - Aperto: passi dopo il 27 non ancora confrontati uno per uno; 401 pezzi, con vari riempitivi.
+- Personaggi: stampe ridisegnate in alta risoluzione (aderenti al busto, niente più ritagli dal manuale); gilet 3D imbottito per Marty su busto blu.

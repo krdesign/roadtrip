@@ -208,7 +208,7 @@ def fig(x, z, torso, legs, hair, hair_color, tool=None):
          o("3820", 78, 23, 26, -10, "0.985 0.120 -0.120 -0.170 0.697 -0.697 0 0.707 0.707"), n="Minifigure")
     extra = [S(tool, DGRAY, x - 24, y + 24, z - 22)] if tool else []
     step(o("3626c", 78, 0, -24, 0), o(hair, hair_color, 0, -24, 0), *extra, n="Minifigure")
-fig(-390, -130, RED, BLUE, "62810", 6)
+fig(-390, -130, BLUE, BLUE, "62810", 6)
 fig(40, -170, WHITE, WHITE, "21269", WHITE, "4006")
 
 # --- Adesivi e stampe: texture disegnate in index.html, agganciate alla faccia di un pezzo.
@@ -243,8 +243,12 @@ def decals():
     add(100, part("63864", BLACK), "dmc", [-1,0,0], 52, 18)                    # adesivo 1
     add(115, part("63864"), "targa", [1,0,0], 56, 22)
     add("Minifigure", part("3626c"), "faccia-marty" if False else "faccia", [0,0,-1], 24, 20, 1)
-    add("Minifigure", part("973", RED), "torso-marty", [0,0,-1], 34, 30, 2)
-    add("Minifigure", part("973", WHITE), "torso-doc", [0,0,-1], 34, 30, 2)
+    add("Minifigure", part("973", BLUE), "torso-marty", [0,0,-1], 39, 31, 2)
+    add("Minifigure", part("973", WHITE), "torso-doc", [0,0,-1], 39, 31, 2)
+    for d in out:  # il busto si aggancia all'origine del pezzo, non all'ingombro
+        if d["kind"].startswith("torso"):
+            t = pieces[d["i"]].split()
+            d["c"] = [float(t[2]), float(t[3]), float(t[4]) - 10]
     faces = [d for d in out if d["kind"] == "faccia"]
     for d, who in zip(faces, ("marty", "doc")):
         d["kind"], d["r"] = "faccia-" + who, abs(d["c"][2] - box(pieces[d["i"]])[2][0]) and (box(pieces[d["i"]])[2][1] - box(pieces[d["i"]])[2][0]) / 2
