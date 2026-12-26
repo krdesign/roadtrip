@@ -43,8 +43,8 @@ import {LDrawConditionalLineMaterial} from 'three/addons/materials/LDrawConditio
 const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0x555566, 2));
-const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7a7f8c, 2.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2);
 sun.position.set(200, 400, 300);
 scene.add(sun);
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
@@ -219,6 +219,12 @@ const art = {
     w(() => { g.moveTo(204, 80); g.lineTo(256, 80); g.lineTo(256, 122); g.lineTo(226, 122); g.quadraticCurveTo(204, 122, 212, 100); }); // D rovesciata
     w(() => { g.moveTo(276, 130); g.lineTo(276, 88); g.quadraticCurveTo(278, 80, 290, 80); g.lineTo(322, 80); g.quadraticCurveTo(334, 80, 334, 92); g.lineTo(334, 130); g.moveTo(305, 84); g.lineTo(305, 130); });
     w(() => { g.moveTo(404, 80); g.lineTo(368, 80); g.quadraticCurveTo(354, 80, 354, 101); g.quadraticCurveTo(354, 122, 368, 122); g.lineTo(404, 122); });
+  },
+  cerchio: g => {                                    // copricerchio argento a razze fitte
+    const disc = (color, r) => { g.fillStyle = color; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); };
+    disc('#4a5056', 126); disc('#e3e7ea', 116); disc('#59616a', 98);
+    for (let i = 0; i < 36; i++) line(g, '#dfe3e7', 7, c => { const a = i * Math.PI / 18; c.moveTo(128 + 34 * Math.cos(a), 128 + 34 * Math.sin(a)); c.lineTo(128 + 98 * Math.cos(a), 128 + 98 * Math.sin(a)); });
+    disc('#cfd4d9', 38); disc('#3b4046', 24); disc('#e8ebee', 12);
   },
   faro: g => {                                       // lente rigata in cornice nera
     g.fillStyle = '#121315'; g.fillRect(0, 0, 256, 256);

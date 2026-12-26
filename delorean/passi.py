@@ -1,7 +1,7 @@
 # Passi 14-117 + minifigure. Eseguito da build.py. Posizioni approssimate, lette dai disegni.
 # Assi: -x muso, +x coda; -y alto; z fianchi. 1 stud = 20, piastra = 8, mattone = 24.
 import math
-TAN, DTAN, WHITE, YELLOW, ORANGE, SAND, TCLEAR, TRED, TGREEN = 19, 28, 15, 14, 25, 378, 47, 36, 34
+TAN, DTAN, WHITE, YELLOW, ORANGE, TBLUE, TCLEAR, TRED, TGREEN = 19, 28, 15, 14, 25, 43, 47, 36, 34
 
 def mat(rx=0, ry=0, rz=0):
     def rot(a, i, j):
@@ -53,10 +53,10 @@ step(P("4070", DTAN, -130, -32, 0, 90), S("87087", TAN, -112, -20, 0, ry=90), P(
 step(S("3062b", B, -170, -30, 0), n=21)
 step(*[S("99781", LG, -95, -38, z, ry=90*s) for s, z in ((1, 50), (-1, -50))], n=22)
 step(*[corner(LG, -32, [(-10, 30*s), (10, 30*s), (10, 10*s)]) for s in both], n=23)
-step(*[S("50745", LG, 0, -14, 70*s, ry=180 if s > 0 else 0) for s in both], n=24)
+step(*[S("50745", LG, 0, -14, 65*s, ry=180 if s > 0 else 0) for s in both], n=24)
 step(P("3004", B, 60, -32, 0, 90), P("3460", LG, 10, -40, 0, 90), *[P("11211", LG, 60, -32, 40*s, 270) for s in both], n=25)
 step(*[S("99781", LG, 72, -24, 50*s) for s in both], n=26)
-step(*[P("77850", B, 68, 0, 60*s) for s in both], *[P("3023b", LG, 58, -8, 60*s) for s in both], *[S("11477", SAND, 74, -16, 62*s, rx=90, ry=270) for s in both], n=27)
+step(*[P("77850", B, 68, 0, 60*s) for s in both], *[P("3023b", LG, 58, -8, 60*s) for s in both], *[S("11477", TBLUE, 74, -16, 62*s, rx=90, ry=270) for s in both], n=27)
 step(*[corner(B, -48, [(30, 50*s), (50, 50*s), (50, 30*s)]) for s in both], *[P("3069b", LG, 40, -56, 50*s) for s in both], *[S("2431", LG, 8, -48, 70*s, rx=-90*s) for s in both], n=28)
 # --- Paraurti posteriore e telaio (29-42)
 step(P("4162", B, 86, -24, 0, 90), *[S("4070", B, 76, -24, -70 + 20*k, rz=90) for k in range(8)], *[S("85984", DG, 82, -44, 40*s, ry=90) for s in both], n=29)
@@ -66,8 +66,8 @@ step(P("3020", B, -10, -48, 0, 90), *[P("2540", B, -20, -56, 20*s, 90) for s in 
 step(*[P("35480", B, -10, -56, 45*s) for s in both], n=34)
 step(*[P("3794b", DG, 20, -56, 45*s) for s in both], P("6141", BLUE, 20, -64, 45), P("6141", BLUE, 20, -64, -45), P("85861", DG, 20, -72, 45), P("6141", RED, 20, -72, -45), n=35)
 step(*[P("3023b", BLUE, -300, -32, 30*s, 90) for s in both], P("3034", B, -200, -16, 0), n=36)
-step(S("6141", BLUE, -100, -44, 56), S("2436b", LG, -200, -22, 64, rx=-90), n=37)
-step(S("6141", BLUE, -100, -44, -56), S("2436b", LG, -200, -22, -64, rx=90), n=38)
+step(S("6141", BLUE, -100, -44, 56), *[S("87552", LG, x, -38, 56, ry=180) for x in (-220, -180, -140)], P("30414", B, -80, -24, 50, 180), P("11211", B, -20, -24, 50, 180), n=37)
+step(S("6141", BLUE, -100, -44, -56), S("2436b", LG, -200, -22, -64, rx=90), P("30414", B, -80, -24, -50), P("11211", B, -20, -24, -50), n=38)
 step(*[P("35480", B, -100, -44, 40*s) for s in both], *[S("54200", LG, -100, -56, 40*s, ry=90) for s in both], n=39)
 step(S("2412b", DTAN, -76, -56, 20, rz=90), *[S("99781", LG, -72, -40, z, ry=90) for z in (20, -20)], S("6141", TRED, -82, -34, -20, rz=90), S("3070b", TGREEN, -82, -50, -20, rz=90), n=40)
 step(S("60592", LG, -66, -54, 0, ry=90), S("3070b", DG, -74, -58, 0, rz=90), n=41)
@@ -77,11 +77,11 @@ step(*[S("2540", B, -146, 2, 22*s, ry=90) for s in both],                  # sed
 step(S("14718", LG, -44, -72, 0, ry=90), n=43)
 step(S("6628", DG, -28, -72, 0), n=44)
 step(n=45)
-step(*[S("32062", DTAN, 0, -76, 22*s, rz=90) for s in both], *[S("6536", DG, 0, -100, 22*s) for s in both], n=46)
-step(*[S("6536", DG, -28, -88, 20*s, ry=90) for s in both], *[S("4274", B, -28, -102, 20*s, rz=90) for s in both], n=47)
-step(tube(DG, [(-30,-90,32),(-12,-108,40),(8,-96,34)]), tube(DG, [(-30,-90,-32),(-12,-108,-40),(8,-96,-34)]), S("4274", DG, -16, -100, 0, ry=90), n=48)
+step(*[S("32062", DTAN, 0, -60, 22*s, rz=90) for s in both], *[S("6536", DG, 0, -84, 22*s) for s in both], n=46)
+step(*[S("6536", DG, -28, -72, 20*s, ry=90) for s in both], *[S("4274", B, -28, -86, 20*s, rz=90) for s in both], n=47)
+step(tube(DG, [(-30,-74,32),(-12,-92,40),(8,-80,34)]), tube(DG, [(-30,-74,-32),(-12,-92,-40),(8,-80,-34)]), S("4274", DG, -16, -84, 0, ry=90), n=48)
 step(S("6628", RED, 6, -74, 40, rz=90), n=49)
-step(S("6628", DG, -20, -108, -8, ry=90), P("3794b", DG, -20, -96, -8), n=50)
+step(S("6628", DG, -20, -92, -8, ry=90), P("3794b", DG, -20, -80, -8), n=50)
 step(*[S("3937", LG, 16, -62, 30*s, ry=90) for s in both], *[S("3938", DG, 20, -74, 30*s, ry=90) for s in both], n=51)
 step(P("98100", B, 30, -72, 0), P("14769", DTAN, 30, -80, 0), n=52)
 step(tube(DBLUE, [(28,-78,4),(26,-102,4),(8,-116,2),(-12,-108,0),(-18,-92,0)], 5), n=53)
@@ -135,11 +135,12 @@ step(P("3666", WHITE, -310, -40, 0, 90), P("35480", DG, -330, -48, 0, 90), n=84)
 step(*[corner(BLUE, -48, [(-350, 10*s), (-330, 10*s), (-330, 30*s)]) for s in both], *[P("6141", BLUE, -310, -48, 50*s) for s in both], n=85)
 step(n=86)
 # --- Cofano, passaruota anteriori, parabrezza (87-93)
-step(P("3001", RED, -290, -56, 0, 90), *[S("50745", LG, -270, -14, 70*s, ry=180 if s > 0 else 0) for s in both], n=87)
+step(P("3001", RED, -290, -56, 0, 90), *[S("50745", LG, -270, -14, 66*s, ry=180 if s > 0 else 0) for s in both], n=87)
 step(P("3460", LG, -260, -56, 0, 90), n=89)
 step(P("3034", B, -270, -64, 0), n=90)
 step(P("10202", LG, -270, -72, 0), *[P("2431", LG, -270, -72, 70*s) for s in both], S("29119", LG, -330, -66, 70, ry=90), S("29120", LG, -330, -66, -70, ry=90), *[S("2431", LG, x, -50, 72*s, rx=-90*s) for s in both for x in (-300, -240)],
-     *[S("3069b", LG, -340, -44, 72*s, rx=-90*s) for s in both], n=91)
+     *[S("3069b", LG, -340, -44, 72*s, rx=-90*s) for s in both],
+     *[S("3068b", LG, -210, -30, 68*s, rx=-90*s) for s in both], *[S("3069b", LG, -326, -28, 68*s, rx=-90*s) for s in both], n=91)
 step(*[S("54200", LG, -204, -78, 70*s, ry=90) for s in both], *[S("85984", LG, -344, -68, 40*s, ry=90) for s in both], *[P("4085c", LG, -190, -72, 70*s) for s in both], n=92)
 def canopy():
     prof = [(-216, -70, 64), (-160, -116, 50), (-86, -116, 50), (-58, -82, 56)]  # x, y alto, semilarghezza
@@ -170,18 +171,51 @@ step(*[S("3069b", B, -376, -38, 52*s, rx=90, ry=90) for s in both],
 step(*[S("2431", B, -368, -52, z, ry=90) for z in (-40, 40)], *[S("3069b", DG, -346, -54, z, ry=90) for z in (-40, 0, 40)],
      S("3069b", B, -368, -52, 0, ry=90), n=102)
 # --- Dettagli, cavi, flusso (103-117)
-step(S("43723", LG, -330, 2, 66), S("6141", DG, -340, -10, 72), S("3070b", SAND, -356, -6, 72, rz=-90), n=103)
-step(S("43722", LG, -330, 2, -66), S("6141", DG, -340, -10, -72), S("3070b", SAND, -356, -6, -72, rz=-90), n=104)
+step(S("43723", LG, -330, 2, 66), S("6141", DG, -340, -10, 72), S("3070b", TBLUE, -356, -6, 72, rz=-90), n=103)
+step(S("43722", LG, -330, 2, -66), S("6141", DG, -340, -10, -72), S("3070b", TBLUE, -356, -6, -72, rz=-90), n=104)
 step(tube(B, [(-348,-20,74),(-336,-58,76),(-305,-64,76),(-232,-62,76),(-210,-46,78),(-190,-2,78),(-60,-2,78),(-44,-46,76),(20,-62,72),(62,-52,70)]), n=105)
-step(*[S("3062b", LG, -76, -124, 36*s) for s in both], *[S("11477", SAND, -76, -138, 36*s, ry=270) for s in both], n=106)
-step(S("4589", SAND, 16, -100, -46, rz=90), S("48729b", SAND, -10, -100, -46, rz=90), n=107)
-def arc(s):
-    return [S("11477", SAND, x, y, z*s, rx=t, ry=270) for x, y, z, t in ((-56, -116, 58, 15), (-30, -100, 66, 40), (-12, -74, 72, 70))]
-step(*arc(1), n=108)
-step(*arc(-1), n=109)
+def nastro(sgn, i0, i1):
+    """Fascia del flusso: nastro liscio azzurro trasparente con striscia argento (l'adesivo)."""
+    ctrl = [(-78,-134,22), (-72,-134,44), (-54,-122,60), (-30,-106,69), (-13,-84,74), (-10,-56,77), (2,-34,79), (26,-22,80), (58,-18,79)]
+    ctrl = [ctrl[0]] + ctrl + [ctrl[-1]]
+    pts = []
+    for k in range(1, len(ctrl) - 2):
+        p0, p1, p2, p3 = ctrl[k-1:k+3]
+        for j in range(8):
+            t = j / 8
+            pts.append([.5 * (2*p1[i] + (p2[i]-p0[i])*t + (2*p0[i]-5*p1[i]+4*p2[i]-p3[i])*t*t + (3*p1[i]-p0[i]-3*p2[i]+p3[i])*t**3) for i in range(3)])
+    pts.append(list(ctrl[-2]))
+    pts = pts[i0*8:i1*8+1]
+    def unit(v):
+        n = math.sqrt(sum(c*c for c in v)); return [c/n for c in v]
+    cross = lambda u, v: [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]]
+    def band(color, width, lo, hi):
+        rings = []
+        for k, p in enumerate(pts):
+            q = [p[0], p[1], p[2] * sgn]
+            a0, a1 = pts[max(k-1, 0)], pts[min(k+1, len(pts)-1)]
+            t = unit([a1[0]-a0[0], a1[1]-a0[1], (a1[2]-a0[2]) * sgn])
+            out = [0, p[1] + 40, p[2] * sgn]
+            d = sum(out[i]*t[i] for i in range(3))
+            n = unit([out[i] - d*t[i] for i in range(3)])
+            w = cross(t, n)
+            rings.append([[q[i] + w[i]*u*width/2 + n[i]*h for i in range(3)] for u, h in ((-1,lo), (1,lo), (1,hi), (-1,hi))])
+        faces = [[A[k], A[(k+1)%4], B[(k+1)%4], B[k]] for A, B in zip(rings, rings[1:]) for k in range(4)]
+        faces += [rings[0], rings[-1]]
+        tris = ["4 16 " + " ".join(f"{v:.2f}" for p in f for v in p) for f in faces]
+        for k in range(4, len(rings) - 1, 4):   # giunzioni fra un tratto e l'altro
+            tris.append("2 24 " + " ".join(f"{v:.2f}" for v in rings[k][3] + rings[k][2]))
+        name = f"nastro{len(custom)}.dat"
+        custom[name] = "0 nastro\n" + "\n".join(tris)
+        return f"1 {color} 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
+    return [band(TBLUE, 20, -3, 3), band(179, 15, 3, 4.4)]
+step(*[S("3062b", LG, -76, -124, 36*s) for s in both], *[l for s in both for l in nastro(s, 0, 2)], n=106)
+step(S("4589", TBLUE, 16, -100, -46, rz=90), S("48729b", TBLUE, -10, -100, -46, rz=90), n=107)
+step(*nastro(1, 2, 5), n=108)
+step(*nastro(-1, 2, 5), n=109)
 step(tube(B, [(-348,-20,-74),(-336,-58,-76),(-305,-64,-76),(-232,-62,-76),(-210,-46,-78),(-190,-2,-78),(-60,-2,-78),(-44,-46,-76),(20,-62,-72),(62,-52,-70)]), n=110)
-step(S("11477", SAND, -12, -48, 76, rx=90, ry=270), S("11477", SAND, 4, -28, 78, rx=30, ry=270), n=111)
-step(S("11477", SAND, -12, -48, -76, rx=90, ry=270), S("11477", SAND, 4, -28, -78, rx=30, ry=270), n=112)
+step(*nastro(1, 5, 8), n=111)
+step(*nastro(-1, 5, 8), n=112)
 step(tube(LG, [(-80,-122,46),(60,-104,54)], 5), tube(LG, [(-80,-122,-46),(60,-104,-54)], 5), n=113)
 step(S("26047", YELLOW, 30, -96, 0), n=114)
 step(S("63864", WHITE, 102, -22, 0, rx=-90, ry=90),
@@ -208,7 +242,7 @@ def fig(x, z, torso, legs, hair, hair_color, tool=None):
          o("3820", 78, 23, 26, -10, "0.985 0.120 -0.120 -0.170 0.697 -0.697 0 0.707 0.707"), n="Minifigure")
     extra = [S(tool, DGRAY, x - 24, y + 24, z - 22)] if tool else []
     step(o("3626c", 78, 0, -24, 0), o(hair, hair_color, 0, -24, 0), *extra, n="Minifigure")
-fig(-390, -130, BLUE, BLUE, "62810", 6)
+fig(-340, -200, BLUE, BLUE, "62810", 6)
 fig(40, -170, WHITE, WHITE, "21269", WHITE, "4006")
 
 # --- Adesivi e stampe: texture disegnate in index.html, agganciate alla faccia di un pezzo.
@@ -240,6 +274,8 @@ def decals():
     add(74, part("69729"), "fiancata", [0,0,-1], 116, 30)
     add(74, part("3068b"), "fiancata", [0,0,-1], 36, 30)
     add(73, part("3069b"), "crono", [0,-1,0], 38, 18)                             # adesivo 5
+    for side in (1, -1):                                                          # copricerchi argento
+        add(117, lambda t: t[14] == "98138.dat" and float(t[4]) * side > 0, "cerchio", [0,0,side], 34, 34)
     add(100, part("63864", BLACK), "dmc", [-1,0,0], 59, 20)                    # adesivo 1
     add(101, part("3070b", WHITE), "faro", [-1,0,0], 20, 20)
     add(96, part("3069b", 43), "paraurti", [-1,0,0], 39, 19)
