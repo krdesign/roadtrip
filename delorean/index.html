@@ -256,6 +256,14 @@ const art = {
     g.strokeStyle = '#c9ced3'; g.lineWidth = 9; g.strokeRect(20, 20, 130, 500);
     for (let y = 70; y < 500; y += 92) { g.fillStyle = '#c9ced3'; g.fillRect(28, y, 114, 30); g.fillStyle = '#4d535a'; g.fillRect(28, y + 30, 114, 14); }
   },
+  cruscotto: g => {                                  // strumenti a destra di chi guarda (guidatore), comandi al centro
+    g.fillStyle = '#1b1d21'; g.fillRect(0, 0, 580, 110);
+    const quadrante = (x, r, c) => { g.fillStyle = '#e8eaed'; g.beginPath(); g.arc(x, 55, r, 0, 7); g.fill(); g.fillStyle = '#1b1d21'; g.beginPath(); g.arc(x, 55, r - 7, 0, 7); g.fill();
+      g.strokeStyle = c; g.lineWidth = 6; g.beginPath(); g.moveTo(x, 55); g.lineTo(x + r * .5, 55 - r * .45); g.stroke(); };
+    quadrante(70, 40, '#ff3b30'); quadrante(165, 40, '#ff9a1f');
+    for (let i = 0; i < 5; i++) { g.fillStyle = ['#ff3b30', '#ff9a1f', '#ffd60a', '#34c759', '#ff3b30'][i]; g.fillRect(230 + i * 36, 30, 24, 16); g.fillRect(230 + i * 36, 62, 24, 16); }
+    g.fillStyle = '#9aa0a6'; for (let y = 24; y < 90; y += 16) g.fillRect(440, y, 110, 8);
+  },
   paraurti: g => {                                   // pannello argento puntinato (il bordo resta azzurro trasparente)
     const s = g.createLinearGradient(0, 24, 0, 232); s.addColorStop(0, '#f2f4f6'); s.addColorStop(.5, '#c6ccd2'); s.addColorStop(1, '#e4e8eb');
     g.fillStyle = s; g.fillRect(14, 26, 484, 204);
@@ -269,7 +277,7 @@ const art = {
   },
   targa: g => { g.fillStyle='#fff'; g.fillRect(0,0,512,200); g.textAlign='center'; g.fillStyle='#d33'; g.font='italic bold 52px sans-serif'; g.fillText('California',256,60); g.fillStyle='#124a9a'; g.font='bold 88px sans-serif'; g.fillText('OUTATIME',256,162); },
 };
-const sizes = {coda:[1400,100], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[600,360], faro:[320,200], griglia:[170,540], fanale:[300,250], fanale2:[300,250], paraurti:[512,256], targa:[512,200], 'faccia-marty':[480,400], 'faccia-doc':[480,400], 'torso-marty':[512,412], 'torso-doc':[512,412]};
+const sizes = {coda:[1400,100], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[600,360], faro:[320,200], cruscotto:[580,110], griglia:[170,540], fanale:[300,250], fanale2:[300,250], paraurti:[512,256], targa:[512,200], 'faccia-marty':[480,400], 'faccia-doc':[480,400], 'torso-marty':[512,412], 'torso-doc':[512,412]};
 for (const d of await (await fetch('./decals.json')).json()) {
   const cv = document.createElement('canvas');
   [cv.width, cv.height] = sizes[d.kind] || [256,256];

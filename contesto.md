@@ -37,3 +37,4 @@
 - Nuovo pulsante "Esplodi / Ricomponi" in index.html.
 - Cofano rifatto piatto a tegole rettangolari (pp. 99-103), bordo alto delle fiancate spianato. Richiesta utente: niente curve, proporzioni prese dalle tegole.
 - Tubi su spline (Catmull-Rom centripeta). I due cavi neri lunghi ora vanno dal motore al frontale in un pezzo unico per lato (pag. 111). 386 pezzi.
+- Interno ripristinato (segnalazione utente): piastra del cofano tolta dall'abitacolo, volante in piedi, cruscotto con strumenti, seconda fila di bottoni laterali e pannelli su entrambi i lati. 393 pezzi.
