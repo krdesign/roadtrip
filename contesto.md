@@ -25,3 +25,4 @@
 - Pulsante «Sali in auto / Scendi»: minifigure sedute nell'abitacolo o fuori.
 - Prospetti (delorean/prospetti.png, viewer.manual(999,'LATO'|'PIANTA'|'MUSO'|'CODA')). Cofano e fiancate sostituiti da pannelli continui ridisegnati (mesh nostre, non pezzi LDraw: cofano()/fiancata() in passi.py).
 - Dalla copertina: dettaglio argento sul cofano, perni dei cavi, doppio cilindro sul tetto, cupola gialla con anello, nastri più larghi e puntinati, bottoni del tetto trasparenti.
+- Nastri laterali ristretti (15 invece di 24) su richiesta.

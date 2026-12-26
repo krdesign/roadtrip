@@ -312,14 +312,14 @@ def nastro(sgn, i0, i1):
             d = sum(out[i]*t[i] for i in range(3))
             n = unit([out[i] - d*t[i] for i in range(3)])
             w = cross(t, n)
-            for u in ((-4.5, 1.5) if k % 2 else (-1.5, 4.5)):
-                c = [q[i] + w[i]*u + n[i]*4.7 for i in range(3)]
-                tris.append("4 16 " + " ".join(f"{v:.2f}" for v in [c[i] - t[i] for i in range(3)] + [c[i] + w[i] for i in range(3)]
-                                             + [c[i] + t[i] for i in range(3)] + [c[i] - w[i] for i in range(3)]))
+            for u in ((-2.5, 1.5) if k % 2 else (-1.5, 2.5)):
+                c = [q[i] + w[i]*u + n[i]*3.9 for i in range(3)]
+                tris.append("4 16 " + " ".join(f"{v:.2f}" for v in [c[i] - .7*t[i] for i in range(3)] + [c[i] + .7*w[i] for i in range(3)]
+                                             + [c[i] + .7*t[i] for i in range(3)] + [c[i] - .7*w[i] for i in range(3)]))
         name = f"nastro{len(custom)}.dat"
         custom[name] = "0 nastro\n" + "\n".join(tris)
         return f"1 {DG} 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
-    return [band(TBLUE, 24, -3, 3), band(179, 17, 3, 4.4), punti()]
+    return [band(TBLUE, 15, -2.5, 2.5), band(179, 10, 2.5, 3.6), punti()]
 step(*[S("3062b", LG, -76, -124, 36*s) for s in both], *[l for s in both for l in nastro(s, 0, 2)], n=106)
 step(S("4589", TBLUE, 16, -100, -46, rz=90), S("48729b", TBLUE, -10, -100, -46, rz=90), n=107)
 step(*nastro(1, 2, 5), n=108)
