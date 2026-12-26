@@ -12,8 +12,6 @@ canvas{display:block}
 button{font:inherit;padding:8px 14px}
 #s{flex:1;min-width:160px}
 @media(max-width:600px){#ui{flex-wrap:wrap}#s{flex-basis:100%;order:-1}}
-#speeds{display:flex;gap:2px}
-#speeds button[aria-pressed=true]{background:#2f7de1;color:#fff;border-color:#2f7de1}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
@@ -22,7 +20,7 @@ button{font:inherit;padding:8px 14px}
 <button id="prev" aria-label="Indietro">◀</button>
 <button id="play">▶ Riproduci</button>
 <button id="next" aria-label="Avanti">▶|</button>
-<span id="speeds" role="group" aria-label="Velocità"><button data-v="1" aria-pressed="true">×1</button><button data-v="2" aria-pressed="false">×2</button><button data-v="4" aria-pressed="false">×4</button><button data-v="10" aria-pressed="false">×10</button></span>
+<button id="speed" title="Cambia velocità: ×1, ×2, ×4, ×10">Velocità ×1</button>
 <button id="zoom" title="Ingrandimento">Zoom ×1</button>
 <button id="figs">Personaggi</button>
 <input id="s" type="range" min="0" value="0" aria-label="Pezzo">
@@ -222,10 +220,10 @@ const stop = () => { clearInterval(timer); timer = 0; $('play').textContent = '�
 let speed = 1;
 const run = () => { clearInterval(timer); timer = setInterval(() => shown < parts.length ? show(shown + 1, true) : stop(), 250 / speed); };
 const cycle = v => v === 4 ? 1 : v * 2;
-$('speeds').onclick = e => {
-  if (!e.target.dataset.v) return;
-  speed = +e.target.dataset.v;
-  for (const b of $('speeds').children) b.setAttribute('aria-pressed', b === e.target);
+$('speed').onclick = () => {
+  const steps = [1, 2, 4, 10];
+  speed = steps[(steps.indexOf(speed) + 1) % steps.length];
+  $('speed').textContent = `Velocità ×${speed}`;
   if (timer) run();
 };
 $('zoom').onclick = () => { camera.zoom = cycle(camera.zoom); camera.updateProjectionMatrix(); $('zoom').textContent = `Zoom ×${camera.zoom}`; };
