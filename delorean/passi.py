@@ -102,8 +102,6 @@ def cofano():
             facce.append((LG, [(x0, y0, 69*s_), (x1, y1, 69*s_), (x1, interp(TETTO_FIANCO, x1), 78*s_), (x0, interp(TETTO_FIANCO, x0), 78*s_)]))
             linee += [[(x0, y0 - .3, 69*s_), (x1, y1 - .3, 69*s_)], [(x0, y0 - .3, 36*s_), (x1, y1 - .3, 36*s_)]]
         linee.append([(x1, y1 - .3, -69), (x1, y1 - .3, 69)])
-    facce.append((B, [(-378,-56,-78), (-378,-56,78), (-378,-22,78), (-378,-22,-78)]))    # frontale nero
-    facce.append((B, [(-378,-56,-78), (-378,-56,78), (-370,-56,78), (-370,-56,-78)]))
     for s_ in (1, -1):
         cresta = [(-366, interp(TETTO_FIANCO, -366)), (-340,-70), (-318,-77), (-240,-78), (-218,-77)]
         for (x0, y0), (x1, y1) in zip(cresta, cresta[1:]):
@@ -259,16 +257,50 @@ def canopy():
 step(*canopy(), n=93)
 # --- Paraurti anteriore (94-102)
 for_front = []
-step(P("3666", DG, -372, -16, 0, 90), S("26604", B, -362, -28, 0, ry=90), n=95)
-step(*[S("3069b", 43, -381, -16, z*s, rx=90, ry=90) for s in both for z in (20, 60)], n=96)
-step(*[S("3070b", B, -374, -38, 40*s, ry=90, rz=-90) for s in both], n=97)
-step(*[S("54200", DG, -368, -38, 68*s, ry=180 if s > 0 else 0) for s in both], n=98)
-step(*[S("11477", 43, -372, -12, 66*s, ry=90+28*s) for s in both], n=99)
-step(S("63864", B, -381, -36, 0, rx=90, ry=90), n=100)
-step(*[S("3069b", B, -376, -38, 52*s, rx=90, ry=90) for s in both],
-     *[S("3070b", WHITE, -381, -38, z*s, rz=-90) for s in both for z in (42, 62)], n=101)
-step(*[S("2431", B, -368, -52, z, ry=90) for z in (-40, 40)], *[S("3069b", DG, -346, -54, z, ry=90) for z in (-40, 0, 40)],
-     S("3069b", B, -368, -52, 0, ry=90), n=102)
+def solido(color, pts):
+    """Prisma a 8 vertici (4 davanti, 4 dietro, stesso ordine) con spigoli, facce verso l'esterno."""
+    name = f"frontale{len(custom)}.dat"
+    mid = [sum(p[i] for p in pts) / 8 for i in range(3)]
+    fmt = lambda p: " ".join(f"{v:.2f}" for pt in p for v in pt)
+    body = []
+    for f in ((0,1,2,3), (7,6,5,4), (0,4,5,1), (1,5,6,2), (2,6,7,3), (3,7,4,0)):
+        q = [pts[i] for i in f]
+        u, v = [q[1][i] - q[0][i] for i in range(3)], [q[2][i] - q[0][i] for i in range(3)]
+        n = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
+        if sum(n[i] * (sum(p[i] for p in q)/4 - mid[i]) for i in range(3)) < 0: q = q[::-1]
+        body.append("4 16 " + fmt(q))
+        body += ["2 24 " + fmt((q[k], q[(k+1) % 4])) for k in range(4)]
+    custom[name] = "0 frontale\n" + "\n".join(body)
+    return f"1 {color} 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
+
+def blocco(color, x0, x1, y0, y1, z0, z1):
+    return solido(color, [(x, y, z) for x in (x0, x1) for y, z in ((y0, z0), (y0, z1), (y1, z1), (y1, z0))])
+
+# Muso dalle istruzioni (passi 95-101): pezzi modellati, con gli adesivi elencati in STAMPE
+STAMPE = []
+def stampa(pezzo, kind, c, n, w, h):
+    STAMPE.append((pezzo, kind, c, n, w, h)); return pezzo
+
+step(blocco(DG, -380, -362, -28, -6, -70, 70), n=95)                                  # supporto
+fari = []
+for s_ in (1, -1):
+    zc = 50 * s_
+    fari += [blocco(DG, -383, -364, -54, -50, zc-20, zc+20), blocco(DG, -383, -364, -30, -26, zc-20, zc+20),   # cornice
+             blocco(DG, -383, -364, -50, -30, zc+16*s_, zc+20*s_), blocco(DG, -383, -364, -50, -30, zc-20*s_, zc-16*s_),
+             stampa(blocco(B, -379, -364, -50, -30, zc-16, zc+16), "faro", [-379.4, -40, zc], [-1,0,0], 32, 20)]
+step(*fari, n=97)
+step(*[solido(DG, [(-383,-54,70*s_), (-372,-52,86*s_), (-372,-26,86*s_), (-383,-26,70*s_),
+                   (-362,-54,70*s_), (-362,-52,86*s_), (-362,-26,86*s_), (-362,-26,70*s_)]) for s_ in (1, -1)], n=98)
+paraurti = []
+curva = [(-375,-88), (-392,-46), (-396,0), (-392,46), (-375,88)]                        # (x, z) della faccia
+for (x0, z0), (x1, z1) in zip(curva, curva[1:]):
+    L = math.hypot(x1 - x0, z1 - z0); nx, nz = -(z1 - z0) / L, (x1 - x0) / L
+    seg = solido(43, [(x0,-27,z0), (x1,-27,z1), (x1,-7,z1), (x0,-7,z0), (x0+10,-27,z0), (x1+10,-27,z1), (x1+10,-7,z1), (x0+10,-7,z0)])
+    paraurti.append(stampa(seg, "paraurti", [(x0+x1)/2 + .5*nx, -17, (z0+z1)/2 + .5*nz], [nx, 0, nz], L - 1, 19))
+step(*paraurti, n=99)
+griglia = solido(B, [(-398,-27,-30), (-398,-27,30), (-386,-62,30), (-386,-62,-30), (-388,-27,-30), (-388,-27,30), (-376,-62,30), (-376,-62,-30)])
+step(stampa(griglia, "dmc", [-392.5, -44.5, 0], [-.946, -.324, 0], 58, 35), n=100)
+step(*[blocco(DG, -383, -364, -57, -54, *z) for z in ((30, 70), (-70, -30))], blocco(DG, -376, -362, -60, -54, -30, 30), n=102)
 # --- Dettagli, cavi, flusso (103-117)
 step(S("43723", LG, -330, 2, 66), S("6141", DG, -340, -10, 72), S("3070b", TBLUE, -356, -6, 72, rz=-90), n=103)
 step(S("43722", LG, -330, 2, -66), S("6141", DG, -340, -10, -72), S("3070b", TBLUE, -356, -6, -72, rz=-90), n=104)
@@ -420,9 +452,8 @@ def decals():
         if t[14] == "cerchio.dat":
             x, y, z = map(float, t[2:5]); side = 1 if z > 0 else -1
             out.append({"i": pieces.index(l), "kind": "cerchio", "c": [x, y, z + 11.4*side], "n": [0, 0, side], "w": 45, "h": 45})
-    add(100, part("63864", BLACK), "dmc", [-1,0,0], 59, 20)                    # adesivo 1
-    add(101, part("3070b", WHITE), "faro", [-1,0,0], 20, 20)
-    add(96, part("3069b", 43), "paraurti", [-1,0,0], 39, 19)
+    for line, kind, c, n, w, h in STAMPE:
+        out.append({"i": pieces.index(line), "kind": kind, "c": c, "n": n, "w": w, "h": h})
     add(115, part("63864"), "targa", [1,0,0], 56, 22)
     add("Minifigure", part("3626c"), "faccia-marty" if False else "faccia", [0,0,-1], 24, 20, 1)
     add("Minifigure", part("973", BLUE), "torso-marty", [0,0,-1], 39, 31, 2)

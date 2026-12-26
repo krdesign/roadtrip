@@ -27,3 +27,4 @@
 - Dalla copertina: dettaglio argento sul cofano, perni dei cavi, doppio cilindro sul tetto, cupola gialla con anello, nastri più larghi e puntinati, bottoni del tetto trasparenti.
 - Nastri laterali ristretti (15 invece di 24) su richiesta.
 - Muso come copertina: tolti archi 50745 sporgenti e blocchetti che bucavano il cofano; parafanghi a filo con cresta, frontale nero. 385 pezzi.
+- Muso rifatto sulle istruzioni (pag. 104-107, passi 95-101): cornici fari con 4 lenti per lato, punte inclinate, griglia DMC sporgente, paraurti curvo in 4 segmenti (funzioni solido()/blocco() in passi.py). 381 pezzi.

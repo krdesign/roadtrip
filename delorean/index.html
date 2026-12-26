@@ -69,7 +69,7 @@ const model = await loader.loadAsync('./model.mpd');
 model.rotation.x = Math.PI; // LDraw ha l'asse Y verso il basso
 const parts = model.children.filter(c => c.isGroup);
 // parabrezza e nastri sono mesh nostre: facce piatte, il caricatore altrimenti le sfuma e le annerisce
-model.traverse(o => /parabrezza|nastro|scocca|cofano|cavo/.test(o.name) && o.traverse(m => m.isMesh && m.geometry.computeVertexNormals()));
+model.traverse(o => /parabrezza|nastro|scocca|cofano|cavo|frontale/.test(o.name) && o.traverse(m => m.isMesh && m.geometry.computeVertexNormals()));
 const center = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
 model.position.sub(center);
 scene.add(model);
@@ -214,9 +214,10 @@ const art = {
   fiancata: g => { g.fillStyle='#8d9096'; g.fillRect(0,0,512,160); g.fillStyle='#1b1b1b'; g.fillRect(0,62,512,42); g.fillStyle='#c9ccd1'; g.fillRect(0,54,512,6); },
   crono: g => { g.fillStyle='#181818'; g.fillRect(0,0,512,224); g.font='bold 44px monospace'; [['#f43','OCT 26 1985'],['#4e6','NOV 05 1955'],['#fb2','DEC 26 2026']].forEach(([c,t],i)=>{g.fillStyle=c; g.fillText(t,108,58+i*70);}); },
   dmc: g => {                                        // griglia a lamelle con logo
-    g.fillStyle = '#101113'; g.fillRect(0, 0, 600, 200);
-    for (let y = 22; y < 190; y += 26) { g.fillStyle = '#6d7278'; g.fillRect(14, y, 572, 7); g.fillStyle = '#2c2f33'; g.fillRect(14, y + 7, 572, 4); }
-    g.fillStyle = '#101113'; g.fillRect(190, 62, 220, 78);
+    g.fillStyle = '#101113'; g.fillRect(0, 0, 600, 360);
+    for (let y = 24; y < 340; y += 28) { g.fillStyle = '#6d7278'; g.fillRect(14, y, 572, 7); g.fillStyle = '#2c2f33'; g.fillRect(14, y + 7, 572, 4); }
+    g.fillStyle = '#101113'; g.fillRect(186, 140, 228, 82);
+    g.translate(0, 80);
     g.lineCap = 'butt';
     const w = (path) => { g.strokeStyle = '#fff'; g.lineWidth = 16; g.lineJoin = 'round'; g.beginPath(); path(); g.stroke(); };
     w(() => { g.moveTo(204, 80); g.lineTo(256, 80); g.lineTo(256, 122); g.lineTo(226, 122); g.quadraticCurveTo(204, 122, 212, 100); }); // D rovesciata
@@ -229,14 +230,14 @@ const art = {
     for (let i = 0; i < 36; i++) line(g, '#dfe3e7', 7, c => { const a = i * Math.PI / 18; c.moveTo(128 + 34 * Math.cos(a), 128 + 34 * Math.sin(a)); c.lineTo(128 + 98 * Math.cos(a), 128 + 98 * Math.sin(a)); });
     disc('#cfd4d9', 38); disc('#3b4046', 24); disc('#e8ebee', 12);
   },
-  faro: g => {                                       // lente rigata in cornice nera
-    g.fillStyle = '#121315'; g.fillRect(0, 0, 256, 256);
-    const s = g.createLinearGradient(0, 30, 0, 226); s.addColorStop(0, '#ffffff'); s.addColorStop(.6, '#dfe4e8'); s.addColorStop(1, '#aab1b8');
-    g.fillStyle = s; g.fillRect(30, 30, 196, 196);
-    g.fillStyle = '#7b838b';
-    for (let x = 46; x < 214; x += 22) { g.fillRect(x, 44, 7, 108); g.fillRect(x, 170, 7, 44); }
-    g.fillRect(36, 158, 184, 6);
-    g.strokeStyle = '#8d949b'; g.lineWidth = 8; g.strokeRect(30, 30, 196, 196);
+  faro: g => {                                       // quattro lenti rigate per lato, come nelle istruzioni
+    g.fillStyle = '#17191c'; g.fillRect(0, 0, 320, 200);
+    for (const x of [16, 170]) for (const y of [14, 106]) {
+      const s = g.createLinearGradient(0, y, 0, y + 80); s.addColorStop(0, '#fff'); s.addColorStop(1, '#b9c0c7');
+      g.fillStyle = s; g.fillRect(x, y, 134, 80);
+      g.fillStyle = '#6d757d';
+      for (let i = x + 14; i < x + 124; i += 18) g.fillRect(i, y + 12, 7, 56);
+    }
   },
   paraurti: g => {                                   // pannello argento puntinato (il bordo resta azzurro trasparente)
     const s = g.createLinearGradient(0, 24, 0, 232); s.addColorStop(0, '#f2f4f6'); s.addColorStop(.5, '#c6ccd2'); s.addColorStop(1, '#e4e8eb');
@@ -251,7 +252,7 @@ const art = {
   },
   targa: g => { g.fillStyle='#fff'; g.fillRect(0,0,512,200); g.textAlign='center'; g.fillStyle='#d33'; g.font='italic bold 52px sans-serif'; g.fillText('California',256,60); g.fillStyle='#124a9a'; g.font='bold 88px sans-serif'; g.fillText('OUTATIME',256,162); },
 };
-const sizes = {coda:[256,64], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[600,200], faro:[256,256], paraurti:[512,256], targa:[512,200], 'faccia-marty':[480,400], 'faccia-doc':[480,400], 'torso-marty':[512,412], 'torso-doc':[512,412]};
+const sizes = {coda:[256,64], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[600,360], faro:[320,200], paraurti:[512,256], targa:[512,200], 'faccia-marty':[480,400], 'faccia-doc':[480,400], 'torso-marty':[512,412], 'torso-doc':[512,412]};
 for (const d of await (await fetch('./decals.json')).json()) {
   const cv = document.createElement('canvas');
   [cv.width, cv.height] = sizes[d.kind] || [256,256];
