@@ -10,3 +10,4 @@
 - Artefatto (privato) per verifica: https://claude.ai/artifact/SyhaBWRipkcvjJizBPL4g1
 - Volti e busti: ritagliati dal manuale (`delorean/textures/`), immagini LEGO: solo uso privato.
 - Aggiunta vista di verifica `viewer.manual(passo)` (angolazione del manuale); revisione passi 1-30 iniziata, posizioni non ancora corrette.
+- Corretti pezzi ruotati (passaruota, spigoli cofano, strisce luminose, sedili); aggiunti Velocità e Zoom ×1/×2/×4.

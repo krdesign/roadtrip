@@ -8,9 +8,9 @@
 <style>
 body{margin:0;background:#14161c;color:#eee;font:15px system-ui,sans-serif;overflow:hidden}
 canvas{display:block}
-#ui{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:14px;background:#0009}
+#ui{flex-wrap:wrap;position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:14px;background:#0009}
 button{font:inherit;padding:8px 14px}
-#s{flex:1;min-width:0}
+#s{flex:1;min-width:160px}
 @media(max-width:600px){#ui{flex-wrap:wrap}#s{flex-basis:100%;order:-1}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
@@ -20,6 +20,8 @@ button{font:inherit;padding:8px 14px}
 <button id="prev" aria-label="Indietro">◀</button>
 <button id="play">▶ Riproduci</button>
 <button id="next" aria-label="Avanti">▶|</button>
+<button id="speed" title="Velocità di riproduzione">Velocità ×1</button>
+<button id="zoom" title="Ingrandimento">Zoom ×1</button>
 <button id="figs">Personaggi</button>
 <input id="s" type="range" min="0" value="0" aria-label="Pezzo">
 <span id="label">Carico…</span>
@@ -112,6 +114,11 @@ function show(n, animate) {
   $('label').textContent = `${typeof step === 'number' ? 'Passo ' + step : step} · pezzo ${shown}/${parts.length}`;
 }
 const stop = () => { clearInterval(timer); timer = 0; $('play').textContent = '▶ Riproduci'; };
+let speed = 1;
+const run = () => { clearInterval(timer); timer = setInterval(() => shown < parts.length ? show(shown + 1, true) : stop(), 250 / speed); };
+const cycle = v => v === 4 ? 1 : v * 2;
+$('speed').onclick = () => { speed = cycle(speed); $('speed').textContent = `Velocità ×${speed}`; if (timer) run(); };
+$('zoom').onclick = () => { camera.zoom = cycle(camera.zoom); camera.updateProjectionMatrix(); $('zoom').textContent = `Zoom ×${camera.zoom}`; };
 $('play').onclick = () => {
   if (timer) return stop();
   if (shown === parts.length) show(0);
@@ -161,7 +168,7 @@ window.viewer = {figures, manual, show, total: parts.length, view: (x,y,z) => { 
 
 renderer.setAnimationLoop(() => {
   if (shown && drop < 1) {
-    drop = Math.min(1, drop + 0.04);
+    drop = Math.min(1, drop + 0.04 * speed);
     parts[shown - 1].position.y = home[shown - 1] - 90 * (1 - drop) ** 3; // Y negativa = dall'alto
   }
   controls.update();
