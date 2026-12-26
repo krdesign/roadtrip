@@ -34,6 +34,15 @@ def tube(color, pts, rad=3.5):
         for k in range(8):
             q = [A[k], A[(k+1) % 8], B[(k+1) % 8], B[k]]
             tris.append("4 16 " + " ".join(f"{v:.2f}" for p in q for v in p))
+    for p0, p1 in ((pts[0], pts[1]), (pts[-1], pts[-2])):   # tappi
+        d = [p1[i] - p0[i] for i in range(3)]; n = math.sqrt(sum(v * v for v in d)); d = [v / n for v in d]
+        h = [0, 1, 0] if abs(d[1]) < .9 else [1, 0, 0]
+        cr = lambda u, v: [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]]
+        e = cr(d, h); ne = math.sqrt(sum(v * v for v in e)); e = [v / ne for v in e]; f = cr(d, e)
+        ring = [[p0[i] + rad*(math.cos(k*math.pi/4)*e[i] + math.sin(k*math.pi/4)*f[i]) for i in range(3)] for k in range(8)]
+        for k in range(8):
+            tris.append("3 16 " + " ".join(f"{v:.2f}" for p in (p0, ring[k], ring[(k+1) % 8]) for v in p))
+            tris.append("2 24 " + " ".join(f"{v:.2f}" for p in (ring[k], ring[(k+1) % 8]) for v in p))
     name = f"cavo{len(custom)}.dat"
     custom[name] = "0 cavo\n" + "\n".join(tris)
     return f"1 {color} 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
@@ -98,7 +107,7 @@ def cofano():
     pezzo = mesh("cofano.dat", facce, linee)
     for x in (-346, -326):
         for z in (-10, 10):   # bottoni dentro lo stesso pezzo
-            custom["cofano.dat"] += f"\n1 {DG} {x} {interp(prof, x):.2f} {z} 1 0 0 0 1 0 0 0 1 stud.dat"
+            custom["cofano.dat"] += f"\n1 {LG} {x} {interp(prof, x):.2f} {z} 1 0 0 0 1 0 0 0 1 stud.dat"
     return [pezzo]
 
 # --- Abitacolo e retro (14-28)
@@ -235,7 +244,8 @@ def canopy():
         edge(top1, R1(s_), R0(s_), (-54, -66, 62*s_), low1)
         poly(LG, low0, low1, (-54, -66, 62*s_), (-54, -48, 62*s_), (-224, -48, 64*s_))   # fascia di appoggio
         edge((-224, -48, 64*s_), (-54, -48, 62*s_))
-        body.append(f"1 {LG} -106 -116 {10*s_} 1 0 0 0 1 0 0 0 1 stud.dat")
+        body.append(f"1 {TCLEAR} -106 -116 {10*s_} 1 0 0 0 1 0 0 0 1 stud.dat")
+        if s_ > 0: body.append(f"1 {TCLEAR} -126 -116 {10*s_} 1 0 0 0 1 0 0 0 1 stud.dat")
     poly(LG, (-224, -68, -12), (-224, -68, 12), (-232, -62, 9), (-232, -62, -9))   # linguetta anteriore
     custom["parabrezza.dat"] = "0 parabrezza\n" + "\n".join(body)
     return ["1 16 0 0 0 1 0 0 0 1 0 0 0 1 parabrezza.dat"]
@@ -292,7 +302,24 @@ def nastro(sgn, i0, i1):
         name = f"nastro{len(custom)}.dat"
         custom[name] = "0 nastro\n" + "\n".join(tris)
         return f"1 {color} 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
-    return [band(TBLUE, 20, -3, 3), band(179, 15, 3, 4.4)]
+    def punti():   # trama puntinata e viti dell'adesivo
+        tris = []
+        for k in range(1, len(pts) - 1):
+            p, a0, a1 = pts[k], pts[k-1], pts[k+1]
+            t = unit([a1[0]-a0[0], a1[1]-a0[1], (a1[2]-a0[2]) * sgn])
+            q = [p[0], p[1], p[2] * sgn]
+            out = [0, p[1] + 40, p[2] * sgn]
+            d = sum(out[i]*t[i] for i in range(3))
+            n = unit([out[i] - d*t[i] for i in range(3)])
+            w = cross(t, n)
+            for u in ((-4.5, 1.5) if k % 2 else (-1.5, 4.5)):
+                c = [q[i] + w[i]*u + n[i]*4.7 for i in range(3)]
+                tris.append("4 16 " + " ".join(f"{v:.2f}" for v in [c[i] - t[i] for i in range(3)] + [c[i] + w[i] for i in range(3)]
+                                             + [c[i] + t[i] for i in range(3)] + [c[i] - w[i] for i in range(3)]))
+        name = f"nastro{len(custom)}.dat"
+        custom[name] = "0 nastro\n" + "\n".join(tris)
+        return f"1 {DG} 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
+    return [band(TBLUE, 24, -3, 3), band(179, 17, 3, 4.4), punti()]
 step(*[S("3062b", LG, -76, -124, 36*s) for s in both], *[l for s in both for l in nastro(s, 0, 2)], n=106)
 step(S("4589", TBLUE, 16, -100, -46, rz=90), S("48729b", TBLUE, -10, -100, -46, rz=90), n=107)
 step(*nastro(1, 2, 5), n=108)
@@ -301,7 +328,16 @@ step(tube(B, [(-362,-14,-80),(-352,-34,-81),(-335,-48,-81),(-312,-55,-81),(-285,
 step(*nastro(1, 5, 8), n=111)
 step(*nastro(-1, 5, 8), n=112)
 step(tube(LG, [(-80,-122,46),(60,-104,54)], 5), tube(LG, [(-80,-122,-46),(60,-104,-54)], 5), n=113)
-step(S("26047", YELLOW, 30, -96, 0), n=114)
+step(tube(297, [(30,-92,0), (30,-99,0)], 15), tube(YELLOW, [(30,-99,0), (30,-116,0)], 9),
+     tube(YELLOW, [(22,-115,0), (22,-124,0), (26,-129,0), (34,-129,0), (38,-124,0), (38,-115,0)], 2.8), n=114)
+# doppio cilindro sul tetto, con l'anello nero che regge l'antenna
+step(P("3023b", DG, -76, -124, 0, 90), *[tube(DG, [(-100,-131,7*s), (-64,-131,7*s)], 6) for s in both],
+     *[tube(B, [(-106,-131,7*s), (-100,-131,7*s)], 4) for s in both],
+     tube(B, [(-64,-124,0), (-58,-130,0), (-58,-138,0), (-64,-142,0), (-70,-136,0)], 3), n=114)
+# cofano: dettaglio argento alla base del vetro e perni neri dei cavi
+step(tube(179, [(-232,-78,-34), (-226,-82,-20), (-233,-79,-7), (-226,-83,7), (-233,-79,20), (-226,-81,34)], 3.2),
+     *[tube(179, [(-236,-78,z), (-222,-80,z)], 2.5) for z in (-30, -14, 2, 18, 30)],
+     *[tube(B, [(-362,-14,74*s), (-362,-14,89*s)], 7) for s in both], n=114)
 step(S("63864", WHITE, 102, -22, 0, rx=-90, ry=90),
      *[S("87079", B, 92, -24, 40*s, rx=-90, ry=90) for s in both], S("87079", DG, 62, -66, 0, ry=90), n=115)
 step(tube(B, [(-10,-110,-24),(-8,-132,-24),(120,-290,-24)], 3), S("6141", B, 122, -292, -24, rz=45), n=116)
