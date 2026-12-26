@@ -22,3 +22,4 @@
 - Controllo passi 24-125 col manuale e con la copertina: verde sabbia -> azzurro trasparente, parete lato +z (tolto pezzo sospeso), fiancate chiuse, reattore più basso, nastri lisci con striscia argento, copricerchi, luce più chiara.
 - Differenze note: forme della carrozzeria ancora approssimate (fiancate, parabrezza, parafanghi), dettagli del reattore, adesivi sui nastri semplificati.
 - Tettuccio/vetro rifatto come pezzo unico (pag. 126); ruote ingrandite con gomma liscia e copricerchio argento (generate, non LDraw).
+- Pulsante «Sali in auto / Scendi»: minifigure sedute nell'abitacolo o fuori.

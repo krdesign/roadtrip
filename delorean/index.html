@@ -31,6 +31,7 @@ body{min-height:100vh;min-height:100dvh;background:radial-gradient(60% 55% at 15
 <button id="speed" title="Cambia velocità: ×1, ×2, ×4, ×10">Velocità ×1</button>
 <button id="zoom" title="Ingrandimento">Zoom ×1</button>
 <button id="figs">Personaggi</button>
+<button id="seat" aria-pressed="false">Sali in auto</button>
 <input id="s" type="range" min="0" value="0" aria-label="Pezzo">
 <span id="label">Carico…</span>
 </div>
@@ -307,8 +308,41 @@ $('play').onclick = () => {
 const home0 = camera.position.clone(), target0 = controls.target.clone();
 let zoom = false;
 $('figs').onclick = () => {
-  stop(); zoom = !zoom; show(parts.length);
+  stop(); zoom = !zoom; if (inside) seat(false); show(parts.length);
   if (zoom) figures(); else { camera.position.copy(home0); controls.target.copy(target0); controls.update(); }
+};
+// Sali/scendi: le minifigure si girano verso il muso, piegano le gambe e vanno sui sedili
+const figParts = parts.map((p, i) => ({p, i})).filter(({p}) => nums[p.userData.buildingStep] === 'Minifigure')
+  .map(({p, i}) => ({p, i, pos: p.position.clone(), quat: p.quaternion.clone(), marty: p.position.x + 0 < -150}));
+let inside = false;
+function seat(on) {
+  inside = on;
+  const up = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(1, 0, 0);
+  const turn = new THREE.Quaternion().setFromAxisAngle(up, Math.PI / 2), bend = new THREE.Quaternion().setFromAxisAngle(side, -Math.PI / 2);
+  for (const f of figParts) {
+    const from = f.marty ? new THREE.Vector3(-340, -68, -200) : new THREE.Vector3(40, -68, -170); // come in fig() di passi.py
+    const to = new THREE.Vector3(-148, -60, f.marty ? 24 : -24);                                  // Doc al volante
+    f.p.position.copy(f.pos); f.p.quaternion.copy(f.quat);
+    if (on) {
+      const rel = f.pos.clone().sub(from);
+      if (/^381[67]\./.test(f.p.name)) { // gambe: ruotano sul perno dell'anca
+        const hip = new THREE.Vector3(rel.x, 44, 0);
+        rel.sub(hip).applyQuaternion(bend).add(hip);
+        f.p.quaternion.premultiply(bend);
+      }
+      f.p.position.copy(rel.applyQuaternion(turn).add(to));
+      f.p.quaternion.premultiply(turn);
+    }
+    f.p.scale.setScalar(on && /^4006\./.test(f.p.name) ? 0 : 1); // la chiave inglese resta fuori
+    home[f.i] = f.p.position.y; homeX[f.i] = f.p.position.x;
+  }
+  $('seat').textContent = on ? 'Scendi' : 'Sali in auto';
+  $('seat').setAttribute('aria-pressed', on);
+}
+$('seat').onclick = () => {
+  stop(); seat(!inside);
+  if (zoom) { zoom = false; camera.position.copy(home0); controls.target.copy(target0); controls.update(); }
+  show(parts.length);
 };
 $('next').onclick = () => { stop(); show(shown + 1, true); };
 $('prev').onclick = () => { stop(); show(shown - 1); };
