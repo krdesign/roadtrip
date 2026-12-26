@@ -250,6 +250,11 @@ const art = {
   },
   fanale: g => fanale(g, false),                     // arancio all'esterno, rosso all'interno
   fanale2: g => fanale(g, true),
+  griglia: g => {                                    // lamelle chiare delle turbine
+    g.fillStyle = '#17191c'; g.fillRect(0, 0, 170, 540);
+    g.strokeStyle = '#c9ced3'; g.lineWidth = 9; g.strokeRect(20, 20, 130, 500);
+    for (let y = 70; y < 500; y += 92) { g.fillStyle = '#c9ced3'; g.fillRect(28, y, 114, 30); g.fillStyle = '#4d535a'; g.fillRect(28, y + 30, 114, 14); }
+  },
   paraurti: g => {                                   // pannello argento puntinato (il bordo resta azzurro trasparente)
     const s = g.createLinearGradient(0, 24, 0, 232); s.addColorStop(0, '#f2f4f6'); s.addColorStop(.5, '#c6ccd2'); s.addColorStop(1, '#e4e8eb');
     g.fillStyle = s; g.fillRect(14, 26, 484, 204);
@@ -263,7 +268,7 @@ const art = {
   },
   targa: g => { g.fillStyle='#fff'; g.fillRect(0,0,512,200); g.textAlign='center'; g.fillStyle='#d33'; g.font='italic bold 52px sans-serif'; g.fillText('California',256,60); g.fillStyle='#124a9a'; g.font='bold 88px sans-serif'; g.fillText('OUTATIME',256,162); },
 };
-const sizes = {coda:[1400,100], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[600,360], faro:[320,200], fanale:[300,250], fanale2:[300,250], paraurti:[512,256], targa:[512,200], 'faccia-marty':[480,400], 'faccia-doc':[480,400], 'torso-marty':[512,412], 'torso-doc':[512,412]};
+const sizes = {coda:[1400,100], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[600,360], faro:[320,200], griglia:[170,540], fanale:[300,250], fanale2:[300,250], paraurti:[512,256], targa:[512,200], 'faccia-marty':[480,400], 'faccia-doc':[480,400], 'torso-marty':[512,412], 'torso-doc':[512,412]};
 for (const d of await (await fetch('./decals.json')).json()) {
   const cv = document.createElement('canvas');
   [cv.width, cv.height] = sizes[d.kind] || [256,256];

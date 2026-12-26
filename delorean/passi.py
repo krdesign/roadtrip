@@ -196,10 +196,19 @@ for s_ in (1, -1):
 step(*fanali, n=58)
 step(blocco(LG, 80, 98, -54, -22, -46, 46), n=59)
 step(P("3022", DG, 56, -64, 0), P("2412b", DG, 56, -72, 0, 90), n=60)
-for n, s in ((61, 1), (62, -1)):  # turbine: griglie verticali verso la coda, cofanatura spiovente verso l'abitacolo
-    step(S("99207", B, 68, -80, 42*s, ry=270), *[S("3040b", B, 62, -96, 42*s + d, ry=90) for d in (-10, 10)],
-         P("3794b", DG, 46, -84, 42*s, 90), *[S("61409", B, 86, -88, 42*s + d, rx=-90, rz=90) for d in (-10, 10)],
-         S("85984", B, 72, -112, 42*s, ry=270), n=n)
+for n, s_ in ((61, 1), (62, -1)):  # turbine dalle istruzioni: cuneo nero con due griglie inclinate
+    zc = 42 * s_
+    profilo = [(46,-64), (46,-90), (88,-116), (101,-55)]
+    corpo = solido(B, [(x, y, zc - 20) for x, y in profilo] + [(x, y, zc + 20) for x, y in profilo])
+    tegole = [solido(B, [(x, y, zc + dz) for x, y in q for dz in ()] or
+                       [(x, y, zc - 20) for x, y in q] + [(x, y, zc + 20) for x, y in q])
+              for q in ([(48,-91), (47,-93), (66,-105), (67,-103)], [(68,-104), (67,-106), (87,-119), (88,-116)])]
+    griglie = []
+    for d in (-10, 10):
+        q = [(101,-57), (89,-112), (95,-113), (107,-58)]
+        g = solido(B, [(x, y, zc + d - 9) for x, y in q] + [(x, y, zc + d + 9) for x, y in q])
+        griglie.append(stampa(g, "griglia", [101.6, -85.6, zc + d], [.979, -.205, 0], 17, 54))
+    step(blocco(DG, 56, 96, -64, -54, zc - 12, zc + 12), corpo, *tegole, *griglie, n=n)
 step(S("11477", LG, -40, -16, 72, ry=90), S("2412b", LG, -40, -4, 72), S("3070b", LG, -52, -28, 72, rx=-90), n=63)
 step(S("11477", LG, -40, -16, -72, ry=90), S("2412b", LG, -40, -4, -72), S("3070b", LG, -52, -28, -72, rx=90), n=64)
 step(P("3666", WHITE, -270, -40, 0, 90), P("77850", B, -250, -32, 0, 90), n=65)
@@ -366,8 +375,27 @@ step(tube(B, [(-362,-14,-80),(-352,-34,-81),(-335,-48,-81),(-312,-55,-81),(-285,
 step(*nastro(1, 5, 8), n=111)
 step(*nastro(-1, 5, 8), n=112)
 step(tube(LG, [(-80,-122,46),(60,-104,54)], 5), tube(LG, [(-80,-122,-46),(60,-104,-54)], 5), n=113)
-step(tube(297, [(30,-92,0), (30,-99,0)], 15), tube(YELLOW, [(30,-99,0), (30,-116,0)], 9),
+def ingranaggio():
+    facce = []
+    p = lambda a, rr, y: (30 + rr * math.cos(a), y, rr * math.sin(a))
+    for k in range(32):
+        a, b = 2 * math.pi * k / 32, 2 * math.pi * (k + 1) / 32
+        facce.append((DG, [p(a, 9, -100), p(b, 9, -100), p(b, 19, -99), p(a, 19, -99)]))
+        facce.append((DG, [p(a, 19, -99), p(b, 19, -99), p(b, 19, -92), p(a, 19, -92)]))
+        m = a + (b - a) * .55
+        facce.append((297, [p(a, 13, -100.6), p(m, 13, -100.6), p(m, 18.5, -100), p(a, 18.5, -100)]))
+    return mesh("frontale_ingranaggio.dat", facce)
+step(ingranaggio(), tube(YELLOW, [(30,-99,0), (30,-116,0)], 9),
      tube(YELLOW, [(22,-115,0), (22,-124,0), (26,-129,0), (34,-129,0), (38,-124,0), (38,-115,0)], 2.8), n=114)
+# collari neri del tubo blu e i due perni rossi
+step(tube(B, [(28,-78,4), (28,-88,4)], 7), tube(B, [(-18,-90,0), (-18,-100,0)], 7),
+     tube(RED, [(-6,-54,-46), (-6,-100,-46)], 3.5), tube(RED, [(-6,-78,-46), (-6,-88,-46)], 6),
+     tube(RED, [(16,-54,-40), (16,-72,-40)], 9), tube(RED, [(16,-72,-40), (16,-80,-40)], 4.5), n=57)
+# paratie inclinate ai lati del vano, con i due fori
+for s_ in (1, -1):
+    q = [(-53,76), (-76,66), (-76,59), (-53,69)]
+    step(solido(LG, [(x, y, z * s_) for x in (-34, 30) for y, z in q]),
+         *[tube(B, [(x,-63.5,71.8*s_), (x,-65,75*s_)], 5) for x in (-18, 4)], n=57)
 # doppio cilindro sul tetto, con l'anello nero che regge l'antenna
 step(P("3023b", DG, -76, -124, 0, 90), *[tube(DG, [(-100,-131,7*s), (-64,-131,7*s)], 6) for s in both],
      *[tube(B, [(-106,-131,7*s), (-100,-131,7*s)], 4) for s in both],
