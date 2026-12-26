@@ -36,7 +36,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.5);
 sun.position.set(200, 400, 300);
 scene.add(sun);
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
-camera.position.set(380, 330, 480);
+camera.position.set(-520, 380, 620);
 const controls = new OrbitControls(camera, renderer.domElement);
 const resize = () => {
   renderer.setPixelRatio(devicePixelRatio);
@@ -57,6 +57,41 @@ const center = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3
 model.position.sub(center);
 scene.add(model);
 const home = parts.map(p => p.position.y);
+const nums = await (await fetch('./steps.json')).json();
+
+
+// Adesivi/stampe: disegni originali su canvas
+const art = {
+  coda: g => { g.fillStyle='#222'; g.fillRect(0,0,256,64); for(let i=0;i<16;i++){g.fillStyle=i%2?'#555':'#777'; g.fillRect(i*16+2,16,12,32);} },
+  pannello: g => { g.fillStyle='#333'; g.fillRect(0,0,256,64*4); for(let c=0;c<2;c++)for(let r=0;r<4;r++){g.fillStyle='#111';g.fillRect(20+c*124,16+r*60,92,44);g.fillStyle=['#f33','#fa0','#3d5','#f33'][r];for(let k=0;k<3;k++)g.fillRect(32+c*124+k*26,28+r*60,18,18);} },
+  tasti: g => { g.fillStyle='#bbb'; g.fillRect(0,0,256,256); g.fillStyle='#333'; for(let x=0;x<3;x++)for(let y=0;y<4;y++)g.fillRect(35+x*68,20+y*58,50,40); },
+  freccia: g => { g.fillStyle='#999'; g.fillRect(0,0,256,256); g.fillStyle='#f90'; g.fillRect(30,80,196,96); },
+  fiancata: g => { g.fillStyle='#8d9096'; g.fillRect(0,0,512,160); g.fillStyle='#1b1b1b'; g.fillRect(0,62,512,42); g.fillStyle='#c9ccd1'; g.fillRect(0,54,512,6); },
+  crono: g => { g.fillStyle='#181818'; g.fillRect(0,0,512,224); g.font='bold 44px monospace'; [['#f43','OCT 26 1985'],['#4e6','NOV 05 1955'],['#fb2','DEC 26 2026']].forEach(([c,t],i)=>{g.fillStyle=c; g.fillText(t,108,58+i*70);}); },
+  dmc: g => { g.fillStyle='#161616'; g.fillRect(0,0,512,176); g.strokeStyle='#ccc'; g.lineWidth=6; g.strokeRect(10,10,492,156); g.fillStyle='#ddd'; g.font='italic bold 96px sans-serif'; g.textAlign='center'; g.fillText('DMC',256,122); },
+  targa: g => { g.fillStyle='#fff'; g.fillRect(0,0,512,200); g.textAlign='center'; g.fillStyle='#d33'; g.font='italic bold 52px sans-serif'; g.fillText('California',256,60); g.fillStyle='#124a9a'; g.font='bold 88px sans-serif'; g.fillText('OUTATIME',256,162); },
+  faccia: g => { g.fillStyle='#222'; for(const x of [80,176]){g.beginPath();g.arc(x,90,18,0,7);g.fill();} g.strokeStyle='#222'; g.lineWidth=12; g.beginPath(); g.arc(128,130,55,.5,2.64); g.stroke(); },
+  marty: g => { g.fillStyle='#4a86c8'; g.fillRect(58,20,140,200); g.fillStyle='#fff'; g.fillRect(108,20,40,200); g.strokeStyle='#5a0000'; g.lineWidth=8; for(const y of [80,140,200]){g.beginPath();g.moveTo(10,y);g.lineTo(70,y);g.moveTo(186,y);g.lineTo(246,y);g.stroke();} },
+  doc: g => { g.strokeStyle='#777'; g.lineWidth=6; g.beginPath(); g.moveTo(128,10); g.lineTo(128,246); g.stroke(); g.fillStyle='#e8a020'; g.fillRect(40,60,50,70); g.fillStyle='#3a8'; g.fillRect(166,90,46,46); },
+};
+const sizes = {coda:[256,64], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[512,176], targa:[512,200]};
+for (const d of await (await fetch('./decals.json')).json()) {
+  const cv = document.createElement('canvas');
+  [cv.width, cv.height] = sizes[d.kind] || [256,256];
+  art[d.kind](cv.getContext('2d'));
+  const map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.h),
+    new THREE.MeshStandardMaterial({map, transparent: true, side: THREE.DoubleSide, roughness: .5}));
+  scene.updateMatrixWorld(true);
+  const pos = model.localToWorld(new THREE.Vector3(...d.c));
+  const n = new THREE.Vector3(d.n[0], -d.n[1], -d.n[2]);
+  mesh.position.copy(pos);
+  if (n.y) mesh.up.set(1, 0, 0); // facce orizzontali: alto verso la coda
+  mesh.lookAt(pos.clone().add(n));
+  scene.add(mesh);
+  parts[d.i].attach(mesh);
+}
 
 const $ = id => document.getElementById(id);
 $('s').max = parts.length;
@@ -66,8 +101,8 @@ function show(n, animate) {
   parts.forEach((p, i) => { p.visible = i < shown; p.position.y = home[i]; });
   drop = animate ? 0 : 1;
   $('s').value = shown;
-  const step = shown ? parts[shown - 1].userData.buildingStep + 1 : 0;
-  $('label').textContent = `Passo ${step} · pezzo ${shown}/${parts.length}`;
+  const step = shown ? nums[parts[shown - 1].userData.buildingStep] : 0;
+  $('label').textContent = `${typeof step === 'number' ? 'Passo ' + step : step} · pezzo ${shown}/${parts.length}`;
 }
 const stop = () => { clearInterval(timer); timer = 0; $('play').textContent = '▶ Riproduci'; };
 $('play').onclick = () => {
@@ -80,7 +115,7 @@ $('next').onclick = () => { stop(); show(shown + 1, true); };
 $('prev').onclick = () => { stop(); show(shown - 1); };
 $('s').oninput = e => { stop(); show(+e.target.value); };
 show(0);
-window.viewer = {show, total: parts.length};
+window.viewer = {show, total: parts.length, view: (x,y,z) => { camera.position.set(x,y,z); controls.update(); }};
 
 renderer.setAnimationLoop(() => {
   if (shown && drop < 1) {

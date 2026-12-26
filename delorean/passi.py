@@ -1,0 +1,230 @@
+# Passi 14-117 + minifigure. Eseguito da build.py. Posizioni approssimate, lette dai disegni.
+# Assi: -x muso, +x coda; -y alto; z fianchi. 1 stud = 20, piastra = 8, mattone = 24.
+import math
+TAN, DTAN, WHITE, YELLOW, ORANGE, SAND, TCLEAR, TRED, TGREEN = 19, 28, 15, 14, 25, 378, 47, 36, 34
+
+def mat(rx=0, ry=0, rz=0):
+    def rot(a, i, j):
+        m = [[float(r == c) for c in range(3)] for r in range(3)]
+        co, si = round(math.cos(math.radians(a)), 5), round(math.sin(math.radians(a)), 5)
+        m[i][i] = m[j][j] = co; m[i][j] = -si; m[j][i] = si
+        return m
+    mul = lambda a, b: [[sum(a[r][k] * b[k][c] for k in range(3)) for c in range(3)] for r in range(3)]
+    return mul(rot(ry, 2, 0), mul(rot(rx, 1, 2), rot(rz, 0, 1)))
+
+def S(part, color, x, y, z, rx=0, ry=0, rz=0):
+    """Pezzo orientato liberamente, con il centro dell'ingombro in (x,y,z)."""
+    fetch(part + ".dat")
+    r = mat(rx, ry, rz)
+    c = [(a + b) / 2 for a, b in bbox(part + ".dat")]
+    o = [t - sum(r[i][j] * c[j] for j in range(3)) for i, t in enumerate((x, y, z))]
+    return f"1 {color} " + " ".join(f"{v:g}" for v in o + sum(r, [])) + f" {part}.dat"
+
+def tube(color, pts, rad=3.5):
+    """Cavo/antenna: tubo generato (sostituisce i pezzi flessibili)."""
+    tris = []
+    for a, b in zip(pts, pts[1:]):
+        d = [b[i] - a[i] for i in range(3)]
+        n = math.sqrt(sum(v * v for v in d)); d = [v / n for v in d]
+        h = [0, 1, 0] if abs(d[1]) < .9 else [1, 0, 0]
+        cr = lambda u, v: [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]]
+        e = cr(d, h); ne = math.sqrt(sum(v * v for v in e)); e = [v / ne for v in e]; f = cr(d, e)
+        ring = lambda p: [[p[i] + rad*(math.cos(k*math.pi/4)*e[i] + math.sin(k*math.pi/4)*f[i]) for i in range(3)] for k in range(8)]
+        A, B = ring(a), ring(b)
+        for k in range(8):
+            q = [A[k], A[(k+1) % 8], B[(k+1) % 8], B[k]]
+            tris.append("4 16 " + " ".join(f"{v:.2f}" for p in q for v in p))
+    name = f"cavo{len(custom)}.dat"
+    custom[name] = "0 cavo\n" + "\n".join(tris)
+    return f"1 {color} 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
+
+B = BLACK; LG = LGRAY; DG = DGRAY
+both = (1, -1)
+L, R_ = 1, -1
+
+# --- Abitacolo e retro (14-28)
+step(*[P("35480", DG, x, 0, z) for x in (-190, -90) for z in (-20, 20)], n=14)
+step(P("15573" if False else "3794b", DG, -250, -8, 0, 90), P("35480", DG, -210, 0, 0), *[P("6141", RED, x, -8, 0) for x in (-250, -130)], n=15)
+step(*[P("77850", WHITE, -110, 0, z, 90) for z in (-30, 30)], *[P("6141", BLUE, -110, -8, z) for z in (-50, 50)], n=16)
+step(*[P("77850", B, x, 0, 0, 90) for x in (-230, -150)], n=17)
+step(*[P("4085c", B, x, -8, z) for x in (-110, -90) for z in (-20, 20)], n=18)
+step(*[S("85984", B, -150, -16, z, ry=90) for z in (-30, 30)], P("85861", B, -170, -16, 0), P("85861", B, -190, -16, 0), P("6141", BLUE, -130, -24, 0), n=19)
+step(P("4070", DTAN, -130, -32, 0, 90), S("87087", TAN, -112, -20, 0, ry=90), P("3070b", LG, -130, -40, 0), S("6141", B, -146, -22, 0, rz=-90), S("85861", DG, -152, -22, 0, rz=-90), n=20)
+step(S("3062b", B, -170, -30, 0), n=21)
+step(*[S("99781", LG, -95, -38, z, ry=90*s) for s, z in ((1, 50), (-1, -50))], n=22)
+step(*[corner(LG, -32, [(-10, 30*s), (10, 30*s), (10, 10*s)]) for s in both], n=23)
+step(*[S("50745", LG, 0, -14, 70*s, ry=90) for s in both], n=24)
+step(P("3004", B, 60, -32, 0, 90), P("3460", LG, 10, -40, 0, 90), *[P("11211", LG, 60, -32, 40*s, 270) for s in both], n=25)
+step(*[S("99781", LG, 72, -24, 50*s) for s in both], n=26)
+step(*[P("77850", B, 68, 0, 60*s) for s in both], *[P("3023b", LG, 58, -8, 60*s) for s in both], *[S("11477", SAND, 74, -16, 62*s, rz=90) for s in both], n=27)
+step(*[corner(B, -48, [(30, 50*s), (50, 50*s), (50, 30*s)]) for s in both], *[P("3069b", LG, 40, -56, 50*s) for s in both], n=28)
+# --- Paraurti posteriore e telaio (29-42)
+step(P("4162", B, 86, -24, 0, 90), *[S("4070", B, 76, -24, -70 + 20*k, rz=90) for k in range(8)], *[S("85984", DG, 82, -44, 40*s, ry=90) for s in both], n=29)
+step(P("11211", LG, -20, -40, 0, 90), n=31)
+step(*[P("3023b", BLUE, 40, -48, z, 90) for z in (-20, 0, 20)], n=32)
+step(P("3020", B, -10, -48, 0, 90), *[P("2540", B, -20, -56, 20*s, 90) for s in both], n=33)
+step(*[P("35480", B, -10, -56, 45*s) for s in both], n=34)
+step(*[P("3794b", DG, 20, -56, 45*s) for s in both], P("6141", BLUE, 20, -64, 45), P("6141", BLUE, 20, -64, -45), P("85861", DG, 20, -72, 45), P("6141", RED, 20, -72, -45), n=35)
+step(*[P("3023b", BLUE, -300, -32, 30*s, 90) for s in both], P("3034", B, -200, -16, 0), n=36)
+step(S("6141", BLUE, -100, -44, 56), S("2436b", LG, -200, -22, 64, rx=-90), n=37)
+step(S("6141", BLUE, -100, -44, -56), S("2436b", LG, -200, -22, -64, rx=90), n=38)
+step(*[P("35480", B, -100, -44, 40*s) for s in both], *[S("54200", LG, -100, -56, 40*s, ry=90) for s in both], n=39)
+step(S("2412b", DTAN, -76, -56, 20, rz=90), *[S("99781", LG, -72, -40, z, ry=90) for z in (20, -20)], S("6141", TRED, -82, -34, -20, rz=90), S("3070b", TGREEN, -82, -50, -20, rz=90), n=40)
+step(S("60592", LG, -66, -54, 0, ry=90), S("3070b", DG, -74, -58, 0, rz=90), n=41)
+step(*[S("18980" if False else "2540", B, -100, -26, 28*s, rz=60) for s in both], *[S("15068", B, -96, -44, 28*s, ry=90, rz=30) for s in both], n=42)
+# --- Reattore e motore (43-57)
+step(S("14718", LG, -44, -72, 0, ry=90), n=43)
+step(S("6628", DG, -28, -72, 0), n=44)
+step(n=45)
+step(*[S("32062", DTAN, 0, -76, 22*s, rz=90) for s in both], *[S("6536", DG, 0, -100, 22*s) for s in both], n=46)
+step(*[S("6536", DG, -28, -88, 20*s, ry=90) for s in both], *[S("4274", B, -28, -102, 20*s, rz=90) for s in both], n=47)
+step(tube(DG, [(-30,-90,32),(-12,-108,40),(8,-96,34)]), tube(DG, [(-30,-90,-32),(-12,-108,-40),(8,-96,-34)]), S("4274", DG, -16, -100, 0, ry=90), n=48)
+step(S("6628", RED, 6, -74, 40, rz=90), n=49)
+step(S("6628", DG, -20, -108, -8, ry=90), P("3794b", DG, -20, -96, -8), n=50)
+step(*[S("3937", LG, 16, -62, 30*s, ry=90) for s in both], *[S("3938", DG, 20, -74, 30*s, ry=90) for s in both], n=51)
+step(P("98100", B, 30, -72, 0), P("14769", DTAN, 30, -80, 0), n=52)
+step(tube(DBLUE, [(28,-78,4),(26,-102,4),(8,-116,2),(-12,-108,0),(-18,-92,0)], 5), n=53)
+step(*[S("85861", DG, 44, -62, 26*s) for s in both], *[P("87087", RED, 48, -72, 44*s) for s in both], n=54)
+step(*[S("11211", B, 68, -56, 30*s, ry=90) for s in both], *[S("54200", B, 68, -68, 30*s, ry=270) for s in both], n=55)
+step(*[S("63864", LG, 84, -52, 30*s, rx=-90, ry=90) for s in both], n=56)
+step(S("54200", B, 46, -86, 16, ry=270), S("54200", B, 46, -86, -16, ry=270), *[S("92947" if False else "3062b", B, 36, -68, 42*s) for s in both], n=57)
+# --- Luci posteriori e sfiati (58-65)
+for _ in (0,):
+    lights = []
+    for s in both:
+        lights += [S("3024", B, 80, -34, 50*s, rz=-90), S("4070", B, 76, -34, 68*s, rz=90), S("3024", WHITE, 90, -34, 50*s, rz=-90),
+                   S("3024", TRED, 98, -34, 50*s, rz=-90), S("3024", TRED, 90, -34, 68*s, rz=-90), S("3024", TRED, 98, -34, 68*s, rz=-90)]
+step(*lights, n=58)
+step(*[S("54200", ORANGE, 92, -52, 68*s, ry=270) for s in both], n=59)
+step(P("3022", DG, 56, -64, 0), P("2412b", DG, 56, -72, 0, 90), n=60)
+for n, s in ((61, 1), (62, -1)):
+    step(S("99781", DG, 66, -80, 42*s), S("3040b", B, 62, -96, 42*s, ry=270), P("3794b", DG, 44, -80, 42*s, 90),
+         *[S("61409", B, 86, -94, z*s, rz=90) for z in (32, 52)], S("85984", B, 44, -90, 42*s, ry=90), n=n)
+step(S("11477", LG, -40, -16, 72, ry=90), S("2412b", LG, -40, -4, 72), S("3070b", LG, -52, -28, 72, rx=-90), n=63)
+step(S("11477", LG, -40, -16, -72, ry=90), S("2412b", LG, -40, -4, -72), S("3070b", LG, -52, -28, -72, rx=90), n=64)
+step(P("3666", WHITE, -270, -40, 0, 90), P("77850", B, -250, -32, 0, 90), n=65)
+# --- Portiere e interni (66-76)
+def door(s):
+    return ([S("87079", LG, -155, -26, 76*s, rx=-90*s)] +
+            [S("63868", LG, -215 + 22*k, -2, 68*s, ry=90) for k in range(5)] +
+            [S("63868", B, -105, -2, 68*s, ry=90)])
+step(*door(1), n=67)
+step(P("3024", LG, -210, -40, 50), S("54200", LG, -212, -48, 50), S("63864", LG, -150, -44, 66), n=68)
+step(P("3460", LG, -250, -48, 0, 90), S("54200", B, -250, -58, 50, ry=90), n=70)
+step(S("4070", B, -202, -44, -30, ry=90), S("30663", B, -190, -44, -30, ry=90), S("6141", DG, -196, -30, -30, rz=90), n=71)
+step(S("2412b", DTAN, -204, -52, 22, rz=90), n=72)
+step(S("85984", B, -220, -54, 24, ry=270), n=73)
+step(*door(-1), n=74)
+step(P("3024", LG, -210, -40, -50), S("54200", LG, -212, -48, -50), S("63864", LG, -150, -44, -66), n=75)
+step(S("30663", B, -110, -54, -30, ry=90), n=76)
+# --- Muso: blocco fari (77-86)
+step(P("3795", B, -340, 0, 0, 90), P("3022", B, -340, -8, 0), n=77)
+step(*[P("3022", B, -340, -8, 40*s) for s in both], n=78)
+step(*[corner(BLUE, -16, [(-350, 10*s), (-330, 10*s), (-330, 30*s)]) for s in both], n=79)
+step(*[P("6141", BLUE, -350, -24, 30*s) for s in both], n=80)
+step(*[S("11211", WHITE, -358, -26, 34*s, ry=90) for s in both], n=81)
+step(*[S("4865b", B, -368, -18, 36*s, ry=90) for s in both], *[S("2540", B, -362, -6, 36*s, ry=90) for s in both], n=82)
+step(*[P("3666", B, x, -40, 0, 90) for x in (-350, -330)], n=83)
+step(P("3666", WHITE, -310, -40, 0, 90), P("35480", DG, -330, -48, 0, 90), n=84)
+step(*[corner(BLUE, -48, [(-350, 10*s), (-330, 10*s), (-330, 30*s)]) for s in both], *[P("6141", BLUE, -310, -48, 50*s) for s in both], n=85)
+step(n=86)
+# --- Cofano, passaruota anteriori, parabrezza (87-93)
+step(P("3001", RED, -290, -56, 0, 90), *[S("50745", LG, -270, -14, 70*s, ry=90) for s in both], n=87)
+step(P("3460", LG, -260, -56, 0, 90), n=89)
+step(P("3034", B, -270, -64, 0), n=90)
+step(P("10202", LG, -270, -72, 0), *[P("2431", LG, -270, -72, 70*s) for s in both], S("29119", LG, -330, -66, 70, ry=180), S("29120", LG, -330, -66, -70, ry=180), n=91)
+step(*[S("54200", LG, -204, -78, 70*s, ry=90) for s in both], *[S("85984", LG, -344, -68, 40*s, ry=90) for s in both], *[P("4085c", LG, -190, -72, 70*s) for s in both], n=92)
+def canopy():
+    prof = [(-216, -70, 64), (-160, -116, 50), (-86, -116, 50), (-58, -82, 56)]  # x, y alto, semilarghezza
+    base, tris = -44, []
+    q = lambda c, *p: tris.append(f"4 {c} " + " ".join(f"{v:g}" for pt in (p[::-1] if c != TCLEAR else p) for v in pt))
+    for k, ((x0, y0, w0), (x1, y1, w1)) in enumerate(zip(prof, prof[1:])):
+        roof = k == 1
+        q(LGRAY if roof else TCLEAR, (x0, y0, -w0), (x1, y1, -w1), (x1, y1, w1), (x0, y0, w0))
+        for s in (1, -1):
+            q(TCLEAR, (x0, base, 66*s), (x1, base, 66*s), (x1, y1, w1*s), (x0, y0, w0*s))
+    custom["parabrezza.dat"] = "0 parabrezza\n" + "\n".join(tris)
+    pillars = [tube(LGRAY, [(x, y, w*s) for x, y, w in prof], 4) for s in (1, -1)]
+    return ["1 16 0 0 0 1 0 0 0 1 0 0 0 1 parabrezza.dat"] + pillars
+step(*canopy(), n=93)
+# --- Paraurti anteriore (94-102)
+for_front = []
+step(*[x for s in both for x in (S("11211", LG, -356, -36, 70*s, rz=-90, ry=90), S("3069b", WHITE, -368, -36, 70*s, rz=-90),
+     S("87087", LG, -344, -36, 70*s, ry=90), P("3023b", LG, -350, -56, 70*s, 90), S("54200", LG, -350, -64, 70*s, ry=90))], n=94)
+step(P("3666", DG, -372, -16, 0, 90), S("26604", B, -362, -28, 0, ry=90), n=95)
+step(*[S("63864", SAND, -381, -14, 32*s, rx=90, ry=90) for s in both], n=96)
+step(*[x for s in both for x in (S("60592", DG, -366, -38, 40*s, ry=90), S("60608" if False else "3070b", LG, -378, -38, 40*s, ry=90, rz=-90))], n=97)
+step(*[S("54200", DG, -368, -38, 68*s, ry=180 if s > 0 else 0) for s in both], n=98)
+step(*[S("11477", SAND, -372, -12, 68*s, ry=90+28*s) for s in both], n=99)
+step(S("63864", B, -381, -36, 0, rx=90, ry=90), n=100)
+step(n=101)
+step(n=102)
+# --- Dettagli, cavi, flusso (103-117)
+step(S("43723", LG, -330, 2, 66), S("6141", DG, -340, -10, 72), S("3070b", SAND, -356, -6, 72, rz=-90), n=103)
+step(S("43722", LG, -330, 2, -66), S("6141", DG, -340, -10, -72), S("3070b", SAND, -356, -6, -72, rz=-90), n=104)
+step(tube(B, [(-340,-10,78),(-318,-58,84),(-230,-56,84),(-200,-30,84),(-170,6,82),(-50,6,82),(-40,-60,74),(30,-66,66),(70,-50,72)]), n=105)
+step(*[S("3062b", LG, -76, -124, 36*s) for s in both], *[S("11477", SAND, -76, -138, 36*s) for s in both], n=106)
+step(S("4589", SAND, 16, -100, -46, rz=90), S("48729b", SAND, -10, -100, -46, rz=90), n=107)
+def arc(s):
+    return [S("11477", SAND, -56, -116, 58*s, rz=15), S("11477", SAND, -30, -100, 66*s, rz=45), S("11477", SAND, -18, -76, 72*s, rz=75)]
+step(*arc(1), n=108)
+step(*arc(-1), n=109)
+step(tube(B, [(-340,-10,-78),(-318,-58,-84),(-230,-56,-84),(-200,-30,-84),(-170,6,-82),(-50,6,-82),(-40,-60,-74),(30,-66,-66),(70,-50,-72)]), n=110)
+step(S("11477", SAND, -16, -52, 76, rz=100), S("11477", SAND, 6, -40, 78, rz=30), n=111)
+step(S("11477", SAND, -16, -52, -76, rz=100), S("11477", SAND, 6, -40, -78, rz=30), n=112)
+step(tube(LG, [(-80,-122,46),(60,-104,54)], 5), tube(LG, [(-80,-122,-46),(60,-104,-54)], 5), n=113)
+step(S("26047", YELLOW, 30, -96, 0), n=114)
+step(S("63864", WHITE, 100, -20, 0, rx=-90, ry=90), S("24246", ORANGE, 102, -24, -10, rx=-90, ry=90), n=115)
+step(tube(B, [(-10,-110,-24),(-8,-132,-24),(120,-290,-24)], 3), S("6141", B, 122, -292, -24, rz=45), n=116)
+wheels = []
+for x in (0, -270):
+    for s in both:
+        wheels += [S("6015", B, x, 4, 80*s), S("6014b", LG, x, 4, 82*s, ry=180 if s > 0 else 0),
+                   S("98138", DG, x, 4, 94*s, rx=-90*s), S("4274", TAN, x, 4, 66*s, ry=90)]
+step(*wheels, n=117)
+# --- Minifigure (torso, gambe, testa senza stampe)
+def fig(x, z, torso, legs, arms, hair, hair_color):
+    y = -76  # spalle; i piedi poggiano a y=+4
+    o = lambda part, color, dx, dy, dz: f"1 {color} {x+dx} {y+dy} {z+dz} 1 0 0 0 1 0 0 0 1 {part}.dat"
+    for p in ("973", "3815", "3816", "3817", "3626c", "3818", "3819", "3820", hair): fetch(p + ".dat")
+    step(o("3815", legs, 0, 32, 0), o("3816", legs, 0, 44, 0), o("3817", legs, 0, 44, 0), n="Minifigure")
+    step(o("973", torso, 0, 0, 0), o("3818", arms, -15, 8, 0), o("3819", arms, 15, 8, 0),
+         o("3820", 78, -23, 26, -10), o("3820", 78, 23, 26, -10), n="Minifigure")
+    step(o("3626c", 78, 0, -24, 0), o(hair, hair_color, 0, -24, 0), n="Minifigure")
+fig(-390, 150, RED, BLUE, BLUE, "62810", 6)
+fig(40, 160, WHITE, WHITE, WHITE, "3901", WHITE)
+
+# --- Adesivi e stampe: texture disegnate in index.html, agganciate alla faccia di un pezzo.
+def decals():
+    pieces = [l for s in steps for l in s]
+    def box(line):
+        t = line.split(); o = [float(v) for v in t[2:5]]; m = [float(v) for v in t[5:14]]
+        b = bbox(t[14])
+        pts = [[o[i] + sum(m[3*i+j] * b[j][k >> j & 1] for j in range(3)) for i in range(3)] for k in range(8)]
+        return [(min(c), max(c)) for c in zip(*pts)]
+    out = []
+    def add(step_n, pick, kind, normal, w, h, dy=0):
+        lines = [l for n, s in zip(nums, steps) if n == step_n for l in s if pick(l.split())]
+        for l in lines:
+            b = box(l)
+            c = [(a + z) / 2 for a, z in b]
+            for i, v in enumerate(normal):
+                if v: c[i] = (b[i][1] if v > 0 else b[i][0]) + .6 * v
+            c[1] += dy
+            out.append({"i": pieces.index(l), "kind": kind, "c": c, "n": normal, "w": w, "h": h})
+    part = lambda name, color=None: lambda t: t[14] == name + ".dat" and (color is None or t[1] == str(color))
+    add(30 if 30 in nums else 29, part("4162"), "coda", [1,0,0], 150, 9)          # adesivo 6
+    add(41, part("3070b"), "pannello", [-1,0,0], 30, 38)
+    add(20, part("3070b"), "tasti", [0,-1,0], 18, 18)
+    add(63, part("3070b"), "freccia", [0,0,1], 18, 14)                            # adesivo 4
+    add(64, part("3070b"), "freccia", [0,0,-1], 18, 14)                           # adesivo 3
+    add(67, part("87079"), "fiancata", [0,0,1], 76, 26)                           # adesivo 2
+    add(74, part("87079"), "fiancata", [0,0,-1], 76, 26)
+    add(73, part("85984"), "crono", [0,-1,0], 36, 16)                             # adesivo 5
+    add(101, part("63864", BLACK), "dmc", [-1,0,0], 52, 18) if any(n == 101 and s for n, s in zip(nums, steps)) else \
+        add(100, part("63864"), "dmc", [-1,0,0], 52, 18)                          # adesivo 1
+    add(115, part("63864"), "targa", [1,0,0], 56, 22)
+    add("Minifigure", part("3626c"), "faccia", [0,0,1], 22, 18, 2)
+    add("Minifigure", part("973", RED), "marty", [0,0,1], 30, 30)
+    add("Minifigure", part("973", WHITE), "doc", [0,0,1], 30, 30)
+    return out

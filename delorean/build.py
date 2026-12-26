@@ -1,19 +1,26 @@
 """Genera model.mpd (modello + geometrie LDraw incorporate). Uso: python3 build.py"""
-import urllib.request, itertools
+import urllib.request, itertools, os, time
 BASE = "https://raw.githubusercontent.com/pybricks/ldraw/master/"
 cache = {}
 
 def fetch(name):
     n = name.replace("\\", "/").lower()
     if n not in cache:
-        for d in ("parts/", "p/"):
-            try:
-                cache[n] = urllib.request.urlopen(BASE + d + n).read().decode("utf-8", "replace")
-                break
-            except urllib.error.HTTPError:
-                pass
+        # copia locale in .ldraw/ e nuovi tentativi: GitHub limita le richieste
+        local = os.path.join(".ldraw", n.replace("/", "_"))
+        if os.path.exists(local):
+            cache[n] = open(local).read()
         else:
-            raise SystemExit("parte mancante: " + n)
+            for d, attempt in itertools.product(("parts/", "p/"), range(5)):
+                if n in cache: break
+                try:
+                    cache[n] = urllib.request.urlopen(BASE + d + n).read().decode("utf-8", "replace")
+                except urllib.error.HTTPError as e:
+                    if e.code != 404: time.sleep(10 * (attempt + 1))
+            if n not in cache:
+                raise SystemExit("parte mancante: " + n)
+            os.makedirs(".ldraw", exist_ok=True)
+            open(local, "w").write(cache[n])
         for l in cache[n].splitlines():
             t = l.split()
             if t and t[0] == "1":
@@ -60,7 +67,13 @@ def corner(color, y, cells):
         if got == set(cells): return line
     raise SystemExit(f"nessuna rotazione per {cells}")
 
-def step(*lines): steps.append(list(lines))
+nums = []
+def step(*lines, n=None):
+    nums.append(n if n is not None else len(steps) + 1)
+    steps.append(list(lines))
+
+custom = {}
+exec(open("telaio.py").read())
 
 # Passi 1-9: modulo posteriore. Posizioni ricostruite a occhio dai disegni del manuale.
 step(P("32803", BLACK, 40, 0, 0, 90), P("3020", LGRAY, 20, -8, 0, 90))
@@ -75,17 +88,25 @@ step(P("3009", DGRAY, 30, -32, 0, 90), P("3666", DBLUE, 50, -24, 0, 90))
 step(*[corner(LGRAY, -16, [(10, 30*s), (-10, 30*s), (10, 10*s)]) for s in (1, -1)])
 
 # Passo 10: il telaio (elemento 6605193) non è nella libreria: sostituto composto da piastre.
-step(*[P("3795", BLACK, x, 0, z) for x in (-100, -220) for z in (-40, 0, 40)])
+step(telaio())
 step(P("3001", RED, -60, -24, 0, 90), P("3001", RED, -100, -24, 0, 90))
 step(P("3795", DGRAY, -300, -8, 0, 90), P("3020", LGRAY, -300, -16, 0, 90),
      P("32064", DGRAY, -300, -32, -40), P("32064", DGRAY, -300, -32, 40))
 step(*[P("4070", BLACK, -270, -24, 50*s, 90) for s in (1, -1)])
 
+
+exec(open("passi.py").read())
+
 out = ["0 FILE delorean.ldr", "0 DeLorean 77256 - ricostruzione"]
 for s in steps: out += s + ["0 STEP"]
 out.append("0 NOFILE")
+for name, body in custom.items():
+    out += [f"0 FILE {name}", body, "0 NOFILE"]
+import json
+json.dump(nums, open("steps.json", "w"))
+json.dump(decals(), open("decals.json", "w"))
 for n, src in cache.items():
-    out += [f"0 FILE {'parts/' + n if n.startswith('s/') else 'p/' + n if n.startswith(('48/', '8/')) else n}", src.replace("\r", "").strip(), "0 NOFILE"]
+    out += [f"0 FILE {'parts/' + n if n.startswith('s/') else 'p/' + n if n.startswith('48/') else n}", src.replace("\r", "").strip(), "0 NOFILE"]
 open("model.mpd", "w").write("\n".join(out) + "\n")
 ld = urllib.request.urlopen(BASE + "LDConfig.ldr").read().decode()
 open("LDConfig.ldr", "w").write(ld)
