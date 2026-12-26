@@ -86,8 +86,8 @@ def fiancata(sgn):
         n = 20
         for k in range(n):
             p = lambda j, rr: (cx + rr*math.cos(math.pi*j/n), 4 - rr*math.sin(math.pi*j/n), z + 2*sgn)
-            facce.append((LG, [p(k, R), p(k+1, R), p(k+1, R+6), p(k, R+6)]))
-            linee += [[p(k, R), p(k+1, R)], [p(k, R+6), p(k+1, R+6)]]
+            facce.append((LG, [p(k, R), p(k+1, R), p(k+1, R+4), p(k, R+4)]))
+            linee += [[p(k, R), p(k+1, R)], [p(k, R+4), p(k+1, R+4)]]
     for x in (-206, -92, -40):                                             # tagli di portiera
         linee.append([(x, interp(TETTO_FIANCO, x), z + .3*sgn), (x, -2, z + .3*sgn)])
     linee += [[(-206,-42,z+.3*sgn), (-92,-42,z+.3*sgn)]]
@@ -102,7 +102,15 @@ def cofano():
             facce.append((LG, [(x0, y0, 69*s_), (x1, y1, 69*s_), (x1, interp(TETTO_FIANCO, x1), 78*s_), (x0, interp(TETTO_FIANCO, x0), 78*s_)]))
             linee += [[(x0, y0 - .3, 69*s_), (x1, y1 - .3, 69*s_)], [(x0, y0 - .3, 36*s_), (x1, y1 - .3, 36*s_)]]
         linee.append([(x1, y1 - .3, -69), (x1, y1 - .3, 69)])
-    facce.append((B, [(-370,-56,-69), (-370,-56,69), (-370,-48,69), (-370,-48,-69)]))    # bordo sopra i fari
+    facce.append((B, [(-378,-56,-78), (-378,-56,78), (-378,-22,78), (-378,-22,-78)]))    # frontale nero
+    facce.append((B, [(-378,-56,-78), (-378,-56,78), (-370,-56,78), (-370,-56,-78)]))
+    for s_ in (1, -1):
+        cresta = [(-366, interp(TETTO_FIANCO, -366)), (-340,-70), (-318,-77), (-240,-78), (-218,-77)]
+        for (x0, y0), (x1, y1) in zip(cresta, cresta[1:]):
+            facce.append((LG, [(x0, y0, 56*s_), (x1, y1, 56*s_), (x1, y1, 78*s_), (x0, y0, 78*s_)]))
+            for z_ in (56, 78):   # fianchetto fino al cofano
+                facce.append((LG, [(x0, y0, z_*s_), (x1, y1, z_*s_), (x1, interp(TETTO_FIANCO, x1), z_*s_), (x0, interp(TETTO_FIANCO, x0), z_*s_)]))
+            linee += [[(x0, y0 - .3, 56*s_), (x1, y1 - .3, 56*s_)], [(x0, y0 - .3, 78*s_), (x1, y1 - .3, 78*s_)]]
     fetch("stud.dat")
     pezzo = mesh("cofano.dat", facce, linee)
     for x in (-346, -326):
@@ -121,7 +129,6 @@ step(P("4070", DTAN, -130, -32, 0, 90), S("87087", TAN, -112, -20, 0, ry=90), P(
 step(S("3062b", B, -170, -30, 0), n=21)
 step(*[S("99781", LG, -95, -38, z, ry=90*s) for s, z in ((1, 50), (-1, -50))], n=22)
 step(*[corner(LG, -32, [(-10, 30*s), (10, 30*s), (10, 10*s)]) for s in both], n=23)
-step(*[S("50745", LG, 0, -14, 65*s, ry=180 if s > 0 else 0) for s in both], n=24)
 step(P("3004", B, 60, -32, 0, 90), P("3460", LG, 10, -40, 0, 90), *[P("11211", LG, 60, -32, 40*s, 270) for s in both], n=25)
 step(*[S("99781", LG, 72, -24, 50*s) for s in both], n=26)
 step(*[P("77850", B, 68, 0, 60*s) for s in both], *[P("3023b", LG, 58, -8, 60*s) for s in both], *[S("11477", TBLUE, 74, -16, 62*s, rx=90, ry=270) for s in both], n=27)
@@ -198,7 +205,7 @@ step(P("3666", WHITE, -310, -40, 0, 90), P("35480", DG, -330, -48, 0, 90), n=84)
 step(*[corner(BLUE, -48, [(-350, 10*s), (-330, 10*s), (-330, 30*s)]) for s in both], *[P("6141", BLUE, -310, -48, 50*s) for s in both], n=85)
 step(n=86)
 # --- Cofano, passaruota anteriori, parabrezza (87-93)
-step(P("3001", RED, -290, -56, 0, 90), *[S("50745", LG, -270, -14, 66*s, ry=180 if s > 0 else 0) for s in both], n=87)
+step(P("3001", RED, -290, -56, 0, 90), n=87)
 step(P("3460", LG, -260, -56, 0, 90), n=89)
 step(P("3034", B, -270, -64, 0), n=90)
 step(*cofano(), n=91)
@@ -252,13 +259,11 @@ def canopy():
 step(*canopy(), n=93)
 # --- Paraurti anteriore (94-102)
 for_front = []
-step(*[x for s in both for x in (S("11211", LG, -356, -36, 70*s, rz=-90, ry=90), S("3069b", WHITE, -368, -36, 70*s, rz=-90),
-     S("87087", LG, -344, -36, 70*s, ry=90), P("3023b", LG, -350, -56, 70*s, 90), S("54200", LG, -350, -64, 70*s, ry=90))], n=94)
 step(P("3666", DG, -372, -16, 0, 90), S("26604", B, -362, -28, 0, ry=90), n=95)
 step(*[S("3069b", 43, -381, -16, z*s, rx=90, ry=90) for s in both for z in (20, 60)], n=96)
-step(*[x for s in both for x in (S("60592", DG, -366, -38, 40*s, ry=90), S("3070b", LG, -374, -38, 40*s, ry=90, rz=-90))], n=97)
+step(*[S("3070b", B, -374, -38, 40*s, ry=90, rz=-90) for s in both], n=97)
 step(*[S("54200", DG, -368, -38, 68*s, ry=180 if s > 0 else 0) for s in both], n=98)
-step(*[S("11477", 43, -372, -12, 80*s, ry=90+28*s) for s in both], n=99)
+step(*[S("11477", 43, -372, -12, 66*s, ry=90+28*s) for s in both], n=99)
 step(S("63864", B, -381, -36, 0, rx=90, ry=90), n=100)
 step(*[S("3069b", B, -376, -38, 52*s, rx=90, ry=90) for s in both],
      *[S("3070b", WHITE, -381, -38, z*s, rz=-90) for s in both for z in (42, 62)], n=101)
