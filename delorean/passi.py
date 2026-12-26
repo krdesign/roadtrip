@@ -82,6 +82,11 @@ def fiancata(sgn):
             if q[3][1] - q[0][1] > .1 or q[2][1] - q[1][1] > .1: facce.append((colore, q))
         facce.append((LG, [(a, ta, z), (b, tb, z), (b, tb, 68*sgn), (a, ta, 68*sgn)]))   # labbro che chiude verso la scocca
         linee += [[(a, ta, z), (b, tb, z)], [(a, ba, z), (b, bb, z)]]
+    def riquadro(colore, x0, x1, y0, y1, dz):
+        facce.append((colore, [(x0, y0, z + dz*sgn), (x1, y0, z + dz*sgn), (x1, y1, z + dz*sgn), (x0, y1, z + dz*sgn)]))
+    riquadro(LG, -205, -93, -40, -5, .7)                                   # coprire la riga sulla portiera
+    riquadro(DG, -201, -97, -32, -8, 1.3)
+    linee.extend([[(-201, y, z + 1.6*sgn), (-97, y, z + 1.6*sgn)] for y in (-32, -28, -12, -8)])
     for cx in ruote:                                                       # parafango a filo
         n = 20
         for k in range(n):
@@ -214,7 +219,11 @@ step(S("11477", LG, -40, -16, -72, ry=90), S("2412b", LG, -40, -4, -72), S("3070
 step(P("3666", WHITE, -270, -40, 0, 90), P("77850", B, -250, -32, 0, 90), n=65)
 # --- Portiere e interni (66-76)
 def door(s):
-    return [fiancata(s)] + [S("63868", LG, -215 + 22*k, -2, 70*s, ry=90) for k in range(5)] + [S("63868", B, -105, -2, 70*s, ry=90)]
+    sbarra = [tube(LG, [(-224,-2,76*s), (-92,-2,76*s)], 4.5)] + [tube(LG, [(x,-2,76*s), (x+7,-2,76*s)], 6.5) for x in range(-220, -96, 12)]
+    nomi = [l.split()[-1] for l in sbarra]
+    unito = f"cavo_battitacco{(s + 1) // 2}.dat"
+    custom[unito] = "0 battitacco\n" + "\n".join(custom.pop(n).split("\n", 1)[1] for n in nomi)
+    return [fiancata(s), f"1 {LG} 0 0 0 1 0 0 0 1 0 0 0 1 {unito}"]
 step(*door(1), n=67)
 step(P("3024", LG, -210, -40, 50), S("54200", LG, -212, -48, 50), S("63864", LG, -150, -44, 66), n=68)
 step(S("87087", LG, -212, -52, 66, ry=180), S("54200", B, -212, -64, 66, ry=90), n=69)
@@ -396,6 +405,17 @@ for s_ in (1, -1):
     q = [(-53,76), (-76,66), (-76,59), (-53,69)]
     step(solido(LG, [(x, y, z * s_) for x in (-34, 30) for y, z in q]),
          *[tube(B, [(x,-63.5,71.8*s_), (x,-65,75*s_)], 5) for x in (-18, 4)], n=57)
+# passaruota in rilievo
+for s_ in (1, -1):
+    step(*[tube(LG, [(cx + 40*math.cos(math.radians(g)), 4 - 40*math.sin(math.radians(g)), 80*s_) for g in range(10, 171, 16)], 4.5)
+           for cx in (0, -270)], n=114)
+# specchietti, fori sopra la ruota posteriore, discese dei cavi
+for s_ in (1, -1):
+    step(solido(LG, [(x, y, z * s_) for x in (-208, -196) for y, z in ((-58,74), (-66,74), (-68,86), (-60,86))]),
+         solido(B, [(x, y, z * s_) for x in (-213, -195) for y, z in ((-64,80), (-78,80), (-78,94), (-64,94))]),
+         *[tube(B, [(x,-43,77*s_), (x,-43,80.5*s_)], 5) for x in (-26, -8)], tube(B, [(70,-34,77*s_), (70,-34,83*s_)], 5.5),
+         tube(B, [(-232,-54,80*s_), (-224,-40,81*s_), (-219,-22,81*s_), (-218,-6,80*s_)], 3),
+         tube(B, [(-44,-60,81*s_), (-40,-36,81*s_), (-40,-6,80*s_)], 3), n=114)
 # doppio cilindro sul tetto, con l'anello nero che regge l'antenna
 step(P("3023b", DG, -76, -124, 0, 90), *[tube(DG, [(-100,-131,7*s), (-64,-131,7*s)], 6) for s in both],
      *[tube(B, [(-106,-131,7*s), (-100,-131,7*s)], 4) for s in both],

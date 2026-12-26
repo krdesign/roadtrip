@@ -30,3 +30,4 @@
 - Muso rifatto sulle istruzioni (pag. 104-107, passi 95-101): cornici fari con 4 lenti per lato, punte inclinate, griglia DMC sporgente, paraurti curvo in 4 segmenti (funzioni solido()/blocco() in passi.py). 381 pezzi.
 - Coda rifatta sulle istruzioni: fascia nera con scritta, fanali trapezoidali arancio/rosso, targa tra le turbine, angoli azzurri dietro le ruote. 368 pezzi.
 - Turbine rifatte (cuneo con tegole, due griglie inclinate a lamelle) e vano motore: anello dentato, collari, perni rossi, paratie con fori. 378 pezzi.
+- Fiancate sulle istruzioni: fascia scura sulle portiere, battitacco nervato, specchietti, fori, discese dei cavi, passaruota in rilievo.
