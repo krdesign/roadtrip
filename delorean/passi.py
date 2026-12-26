@@ -62,7 +62,7 @@ def interp(punti, x):
         if x0 <= x <= x1: return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
     return punti[-1][1]
 
-TETTO_FIANCO = [(-368,-54), (-340,-67), (-218,-75), (-206,-52), (-62,-50), (-40,-57), (60,-56), (94,-48)]
+TETTO_FIANCO = [(-368,-54), (-224,-54), (-206,-52), (-62,-50), (-40,-57), (60,-56), (94,-48)]
 
 def fiancata(sgn):
     z = 78 * sgn
@@ -99,32 +99,33 @@ def fiancata(sgn):
     return mesh(f"scocca{1 if sgn > 0 else 2}.dat", facce, linee)
 
 def cofano():
-    prof = [(-383,-59), (-332,-64), (-300,-72), (-218,-77)]          # muso piatto, a filo dei fari
+    """Cofano piatto a tegole rettangolari (pp. 99-103), 8 stud di larghezza."""
     facce, linee = [], []
-    fianco = lambda x: -55 if x < -368 else interp(TETTO_FIANCO, x)
-    largo = lambda x: 72 if x < -368 else 78
-    for (x0, y0), (x1, y1) in zip(prof, prof[1:]):
-        scuro = DG if x1 <= -332 else LG                             # tegole scure larghe ai lati dei bottoni
-        for za, zb, col in ((-69,-60,LG), (-60,-22,scuro), (-22,22,LG), (22,60,scuro), (60,69,LG)):
-            facce.append((col, [(x0, y0, za), (x1, y1, za), (x1, y1, zb), (x0, y0, zb)]))
-        linee += [[(x0, y0 - .3, z_), (x1, y1 - .3, z_)] for z_ in ((-60,-22,22,60) if scuro == DG else (-40,40))]
-        for s_ in (1, -1):
-            facce.append((LG, [(x0, y0, 69*s_), (x1, y1, 69*s_), (x1, fianco(x1), largo(x1)*s_), (x0, fianco(x0), largo(x0)*s_)]))
-            linee.append([(x0, y0 - .3, 69*s_), (x1, y1 - .3, 69*s_)])
-        linee.append([(x1, y1 - .3, -69), (x1, y1 - .3, 69)])
-    linee.append([(-383, -59.3, -69), (-383, -59.3, 69)])
+    def tegola(col, pts):
+        facce.append((col, pts + pts[-1:] * (4 - len(pts))))        # i triangoli ripetono l'ultimo vertice
+        linee.extend([[(p[0], p[1] - .3, p[2]), (q[0], q[1] - .3, q[2])] for p, q in zip(pts, pts[1:] + pts[:1])])
+    piana = lambda col, *xz: tegola(col, [(x, -64, z) for x, z in xz])
+    rett = lambda col, x0, x1, z0, z1: piana(col, (x0, z0), (x1, z0), (x1, z1), (x0, z1))
+    rett(LG, -344, -224, -44, 44)                                   # tegola quadrata centrale
+    rett(LG, -383, -344, -22, 22)                                   # base dei quattro bottoni
     for s_ in (1, -1):
-        cresta = [(-366, interp(TETTO_FIANCO, -366)), (-340,-70), (-318,-77), (-240,-78), (-218,-77)]
-        for (x0, y0), (x1, y1) in zip(cresta, cresta[1:]):
-            facce.append((LG, [(x0, y0, 56*s_), (x1, y1, 56*s_), (x1, y1, 78*s_), (x0, y0, 78*s_)]))
-            for z_ in (56, 78):   # fianchetto fino al cofano
-                facce.append((LG, [(x0, y0, z_*s_), (x1, y1, z_*s_), (x1, interp(TETTO_FIANCO, x1), z_*s_), (x0, interp(TETTO_FIANCO, x0), z_*s_)]))
-            linee += [[(x0, y0 - .3, 56*s_), (x1, y1 - .3, 56*s_)], [(x0, y0 - .3, 78*s_), (x1, y1 - .3, 78*s_)]]
+        rett(DG, -383, -344, 22*s_, 62*s_)                          # tegole scure del muso
+        rett(LG, -344, -264, 44*s_, 62*s_)                          # striscia 1x4
+        piana(LG, (-264, 44*s_), (-224, 44*s_), (-224, 52*s_), (-240, 62*s_))                  # angolo tagliato
+        piana(LG, (-264, 44*s_), (-240, 62*s_), (-264, 62*s_))
+        for x0, x1 in ((-383,-344), (-344,-304), (-304,-264), (-264,-224)):    # pendenze dritte sul bordo
+            tegola(LG, [(x0,-64,62*s_), (x1,-64,62*s_), (x1,-57,78*s_), (x0,-57,78*s_)])
+            facce.append((LG, [(x0,-57,78*s_), (x1,-57,78*s_), (x1,-54,78*s_), (x0,-54,78*s_)]))
+        piana(LG, (-240, 62*s_), (-224, 52*s_), (-224, 62*s_))
+        rett(LG, -224, -208, 52*s_, 62*s_)
+        tegola(LG, [(-224,-64,62*s_), (-208,-64,62*s_), (-208,-55,78*s_), (-224,-57,78*s_)])
+        facce.append((LG, [(-208,-64,52*s_), (-208,-64,62*s_), (-208,-55,78*s_), (-208,-52,52*s_)]))
+    facce.append((LG, [(-383,-64,-62), (-383,-64,62), (-383,-54,70), (-383,-54,-70)]))
     fetch("stud.dat")
     pezzo = mesh("cofano.dat", facce, linee)
-    for x in (-364, -344):
+    for x in (-373, -353):
         for z in (-10, 10):   # bottoni dentro lo stesso pezzo
-            custom["cofano.dat"] += f"\n1 {B} {x} {interp(prof, x):.2f} {z} 1 0 0 0 1 0 0 0 1 stud.dat"
+            custom["cofano.dat"] += f"\n1 {B} {x} -64 {z} 1 0 0 0 1 0 0 0 1 stud.dat"
     return [pezzo]
 
 def solido(color, pts):
@@ -254,7 +255,7 @@ step(n=86)
 # --- Cofano, passaruota anteriori, parabrezza (87-93)
 step(P("3001", RED, -290, -56, 0, 90), n=87)
 step(P("3460", LG, -260, -56, 0, 90), n=89)
-step(P("3034", B, -230, -64, 0), n=90)
+step(P("3034", B, -230, -56, 0), n=90)
 step(*cofano(), n=91)
 step(*[S("54200", LG, -204, -78, 70*s, ry=90) for s in both], *[P("4085c", LG, -190, -72, 70*s) for s in both], n=92)
 def canopy():
@@ -309,8 +310,8 @@ def canopy():
         edge((-224, -48, 64*s_), (-54, -48, 62*s_))
         body.append(f"1 {B} -106 -116.4 {10*s_} 1 0 0 0 1 0 0 0 1 stud.dat")
     poly(151, (-132, -116.4, -22), (-132, -116.4, 22), (-94, -116.4, 22), (-94, -116.4, -22))   # riquadro dei bottoni
-    poly(TCLEAR, (-237, -64, -12), (-237, -64, 12), (-245, -61, 9), (-245, -61, -9))   # linguetta anteriore
-    body.append(f"1 {TCLEAR} -238 -64 0 1 0 0 0 1 0 0 0 1 stud.dat")
+    poly(TCLEAR, (-237, -60, -12), (-237, -60, 12), (-245, -57, 9), (-245, -57, -9))   # linguetta anteriore
+    body.append(f"1 {TCLEAR} -238 -58 0 1 0 0 0 1 0 0 0 1 stud.dat")
     custom["parabrezza.dat"] = "0 parabrezza\n" + "\n".join(body)
     return ["1 16 0 0 0 1 0 0 0 1 0 0 0 1 parabrezza.dat"]
 step(*canopy(), n=93)
@@ -335,7 +336,7 @@ for (x0, z0), (x1, z1) in zip(curva, curva[1:]):
 step(*paraurti, n=99)
 griglia = solido(B, [(-398,-27,-30), (-398,-27,30), (-386,-62,30), (-386,-62,-30), (-388,-27,-30), (-388,-27,30), (-376,-62,30), (-376,-62,-30)])
 step(stampa(griglia, "dmc", [-392.5, -44.5, 0], [-.946, -.324, 0], 58, 35), n=100)
-step(*[blocco(DG, -383, -364, -57, -54, *z) for z in ((30, 70), (-70, -30))], blocco(DG, -376, -362, -56, -50, -30, 30), n=102)
+step(*[blocco(DG, -383, -364, -63.5, -54, *z) for z in ((30, 70), (-70, -30))], blocco(DG, -376, -362, -56, -50, -30, 30), n=102)
 # --- Dettagli, cavi, flusso (103-117)
 step(S("43723", LG, -330, 2, 66), S("6141", DG, -340, -10, 72), S("3070b", TBLUE, -356, -6, 72, rz=-90), n=103)
 step(S("43722", LG, -330, 2, -66), S("6141", DG, -340, -10, -72), S("3070b", TBLUE, -356, -6, -72, rz=-90), n=104)
@@ -431,7 +432,7 @@ for s_ in (1, -1):
          solido(DG, [(x, y, z * s_) for x in (-213, -195) for y, z in ((-64,80), (-72,80), (-72,96), (-64,96))]),
          solido(B, [(-213,-72,80*s_), (-213,-72,96*s_), (-195,-72,96*s_), (-195,-72,80*s_),
                     (-208,-82,82*s_), (-208,-82,92*s_), (-196,-82,92*s_), (-196,-82,82*s_)]),
-         tube(LG, [(-262,-77,70*s_), (-262,-86,70*s_), (-254,-86,70*s_), (-254,-82,70*s_)], 3),   # gancio del cavo
+         tube(LG, [(-262,-58,72*s_), (-262,-72,72*s_), (-254,-72,72*s_), (-254,-68,72*s_)], 3),   # gancio del cavo
          solido(B, [(-372,-6,52*s_), (-360,-6,82*s_), (-336,-6,82*s_), (-340,-6,52*s_),            # aletta sotto l'angolo
                     (-372,0,52*s_), (-360,0,82*s_), (-336,0,82*s_), (-340,0,52*s_)]),
          *[tube(B, [(x,-43,77*s_), (x,-43,80.5*s_)], 5) for x in (-26, -8)], tube(B, [(70,-34,77*s_), (70,-34,83*s_)], 5.5),
@@ -442,8 +443,8 @@ step(P("3023b", DG, -76, -124, 0, 90), *[tube(DG, [(-100,-131,7*s), (-64,-131,7*
      *[tube(B, [(-106,-131,7*s), (-100,-131,7*s)], 4) for s in both],
      tube(B, [(-64,-124,0), (-58,-130,0), (-58,-138,0), (-64,-142,0), (-70,-136,0)], 3), n=114)
 # cofano: dettaglio argento alla base del vetro e perni neri dei cavi
-step(tube(179, [(-232,-78,-34), (-226,-82,-20), (-233,-79,-7), (-226,-83,7), (-233,-79,20), (-226,-81,34)], 3.2),
-     *[tube(179, [(-236,-78,z), (-222,-80,z)], 2.5) for z in (-30, -14, 2, 18, 30)],
+step(tube(179, [(-232,-67,-34), (-226,-71,-20), (-233,-68,-7), (-226,-72,7), (-233,-68,20), (-226,-70,34)], 3.2),
+     *[tube(179, [(-236,-67,z), (-222,-69,z)], 2.5) for z in (-30, -14, 2, 18, 30)],
      *[tube(B, [(-362,-14,74*s), (-362,-14,89*s)], 7) for s in both], n=114)
 step(S("63864", WHITE, 106, -34, 0, rx=-90, ry=90),
      S("87079", DG, 62, -66, 0, ry=90), n=115)

@@ -35,3 +35,4 @@
 - Tetto e parabrezza sulle istruzioni: bordo curvo, profili neri, due bottoni neri su riquadro chiaro.
 - Muso corretto su segnalazione utente: cofano piatto, tegole scure larghe, bottoni dietro la calandra. 392 pezzi.
 - Nuovo pulsante "Esplodi / Ricomponi" in index.html.
+- Cofano rifatto piatto a tegole rettangolari (pp. 99-103), bordo alto delle fiancate spianato. Richiesta utente: niente curve, proporzioni prese dalle tegole.
