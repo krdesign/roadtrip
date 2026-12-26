@@ -78,7 +78,7 @@ exec(open("telaio.py").read())
 
 # Passi 1-9: modulo posteriore. Posizioni ricostruite a occhio dai disegni del manuale.
 step(P("32803", BLACK, 40, 0, 0, 90), P("3020", LGRAY, 20, -8, 0, 90))
-step(P("3795", DGRAY, 0, 0, 0, 90), P("32064", DGRAY, 0, -24, -40-0, 0), P("32064", DGRAY, 0, -24, 40, 0))
+step(P("3795", DGRAY, 0, 0, 0, 90), P("32064", DGRAY, 0, -16, -40, 0), P("32064", DGRAY, 0, -16, 40, 0))
 step(*[corner(BLACK, -8, [(50, 50*s), (30, 50*s), (50, 30*s)]) for s in (1, -1)],
      *[corner(BLACK, -8, [(-30, 30*s), (-10, 30*s), (-30, 10*s)]) for s in (1, -1)])
 step(P("3031", BLACK, 0, 8, 0), P("3666", DBLUE, -30, -16, 0, 90))
@@ -92,7 +92,7 @@ step(*[corner(LGRAY, -16, [(10, 30*s), (-10, 30*s), (10, 10*s)]) for s in (1, -1
 step(telaio())
 step(P("3001", RED, -60, -24, 0, 90), P("3001", RED, -100, -24, 0, 90))
 step(P("3795", DGRAY, -300, -8, 0, 90), P("3020", LGRAY, -300, -16, 0, 90),
-     P("32064", DGRAY, -300, -32, -40), P("32064", DGRAY, -300, -32, 40))
+     P("32064", DGRAY, -300, -24, -40), P("32064", DGRAY, -300, -24, 40))
 step(*[P("4070", BLACK, -270, -24, 50*s, 90) for s in (1, -1)])
 
 

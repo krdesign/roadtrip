@@ -5,6 +5,10 @@ def telaio():
     def quad(*p): body.append("4 16 " + " ".join(f"{v:g}" for pt in p for v in pt))
     def box(x0, x1, y0, y1, z0, z1):
         c = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+        for i in range(8):  # spigoli, come nei disegni
+            for bit in (1, 2, 4):
+                if not i & bit:
+                    body.append("2 24 " + " ".join(f"{v:g}" for v in c[i] + c[i | bit]))
         for f in ((0,1,3,2), (4,6,7,5), (0,4,5,1), (2,3,7,6), (0,2,6,4), (1,5,7,3)):
             quad(*[c[i] for i in f])
     def stud(x, y, z, side=0):

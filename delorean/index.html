@@ -66,6 +66,7 @@ const center = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3
 model.position.sub(center);
 scene.add(model);
 const home = parts.map(p => p.position.y);
+const homeX = parts.map(p => p.position.x);
 const nums = await (await fetch('./steps.json')).json();
 
 
@@ -111,7 +112,7 @@ $('s').max = parts.length;
 let shown = 0, drop = 1, timer = 0;
 function show(n, animate) {
   shown = Math.max(0, Math.min(parts.length, n));
-  parts.forEach((p, i) => { p.visible = i < shown; p.position.y = home[i]; });
+  parts.forEach((p, i) => { p.visible = i < shown; p.position.y = home[i]; p.position.x = homeX[i]; });
   drop = animate ? 0 : 1;
   $('s').value = shown;
   const step = shown ? nums[parts[shown - 1].userData.buildingStep] : 0;
@@ -156,7 +157,8 @@ function manual(n) {
   parts.forEach(p => p.visible && box.expandByObject(p));
   const c = box.getCenter(new THREE.Vector3());
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
-  cam.position.set(0.458, 0.602, 0.654).multiplyScalar(1500).add(c);
+  const dir = n < 9 ? [0.654, 0.602, 0.458] : [-0.458, 0.602, 0.654]; // il manuale ruota il modello al passo 9
+  cam.position.set(...dir).multiplyScalar(1500).add(c);
   cam.lookAt(c);
   const r = box.getSize(new THREE.Vector3()).length() * .5, a = innerWidth / innerHeight;
   Object.assign(cam, {left: -r * a, right: r * a, top: r, bottom: -r});
@@ -166,6 +168,12 @@ function manual(n) {
 // Primo piano sulle minifigure
 function figures() {
   parts.forEach(p => p.visible = nums[p.userData.buildingStep] === 'Minifigure');
+  const mine = parts.filter(p => p.visible);
+  const mid = new THREE.Box3();
+  mine.forEach(p => mid.expandByObject(p));
+  const cx = mid.getCenter(new THREE.Vector3()).x;
+  // nel primo piano le due figure si avvicinano
+  mine.forEach(p => { p.position.x += new THREE.Box3().setFromObject(p).getCenter(new THREE.Vector3()).x < cx ? 180 : -180; });
   const box = new THREE.Box3();
   parts.forEach(p => p.visible && box.expandByObject(p));
   const c = box.getCenter(new THREE.Vector3()), w = box.getSize(new THREE.Vector3()).x;
@@ -173,7 +181,7 @@ function figures() {
   camera.position.set(c.x, c.y + 40, c.z + Math.max(w, 120) * 1.6);
   controls.update();
 }
-window.viewer = {figures, manual, show, total: parts.length, view: (x,y,z) => { camera.position.set(x,y,z); controls.update(); }};
+window.viewer = {look: (p, t) => { camera.position.set(...p); controls.target.set(...t); controls.update(); }, figures, manual, show, total: parts.length, view: (x,y,z) => { camera.position.set(x,y,z); controls.update(); }};
 
 renderer.setAnimationLoop(() => {
   if (shown && drop < 1) {

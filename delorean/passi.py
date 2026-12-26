@@ -57,7 +57,7 @@ step(*[S("50745", LG, 0, -14, 70*s, ry=180 if s > 0 else 0) for s in both], n=24
 step(P("3004", B, 60, -32, 0, 90), P("3460", LG, 10, -40, 0, 90), *[P("11211", LG, 60, -32, 40*s, 270) for s in both], n=25)
 step(*[S("99781", LG, 72, -24, 50*s) for s in both], n=26)
 step(*[P("77850", B, 68, 0, 60*s) for s in both], *[P("3023b", LG, 58, -8, 60*s) for s in both], *[S("11477", SAND, 74, -16, 62*s, rx=90, ry=270) for s in both], n=27)
-step(*[corner(B, -48, [(30, 50*s), (50, 50*s), (50, 30*s)]) for s in both], *[P("3069b", LG, 40, -56, 50*s) for s in both], n=28)
+step(*[corner(B, -48, [(30, 50*s), (50, 50*s), (50, 30*s)]) for s in both], *[P("3069b", LG, 40, -56, 50*s) for s in both], *[S("2431", LG, 8, -48, 70*s, rx=-90*s) for s in both], n=28)
 # --- Paraurti posteriore e telaio (29-42)
 step(P("4162", B, 86, -24, 0, 90), *[S("4070", B, 76, -24, -70 + 20*k, rz=90) for k in range(8)], *[S("85984", DG, 82, -44, 40*s, ry=90) for s in both], n=29)
 step(P("11211", LG, -20, -40, 0, 90), n=31)
@@ -71,7 +71,8 @@ step(S("6141", BLUE, -100, -44, -56), S("2436b", LG, -200, -22, -64, rx=90), n=3
 step(*[P("35480", B, -100, -44, 40*s) for s in both], *[S("54200", LG, -100, -56, 40*s, ry=90) for s in both], n=39)
 step(S("2412b", DTAN, -76, -56, 20, rz=90), *[S("99781", LG, -72, -40, z, ry=90) for z in (20, -20)], S("6141", TRED, -82, -34, -20, rz=90), S("3070b", TGREEN, -82, -50, -20, rz=90), n=40)
 step(S("60592", LG, -66, -54, 0, ry=90), S("3070b", DG, -74, -58, 0, rz=90), n=41)
-step(*[S("2540", B, -100, -26, 28*s, ry=90) for s in both], *[S("15068", B, -96, -44, 28*s, rx=-45, ry=90) for s in both], n=42)
+step(*[S("2540", B, -146, 2, 22*s, ry=90) for s in both],                  # sedili: base
+     *[S("15068", B, -132, -36, 22*s, rx=-72, ry=270) for s in both], n=42)  # e schienale
 # --- Reattore e motore (43-57)
 step(S("14718", LG, -44, -72, 0, ry=90), n=43)
 step(S("6628", DG, -28, -72, 0), n=44)
@@ -114,13 +115,14 @@ def door(s):
             [S("63868", B, -105, -2, 68*s, ry=90)])
 step(*door(1), n=67)
 step(P("3024", LG, -210, -40, 50), S("54200", LG, -212, -48, 50), S("63864", LG, -150, -44, 66), n=68)
+step(S("87087", LG, -212, -52, 66, ry=180), S("54200", B, -212, -64, 66, ry=90), n=69)
 step(P("3460", LG, -250, -48, 0, 90), S("54200", B, -250, -58, 50, ry=90), n=70)
 step(S("4070", B, -202, -44, -30, ry=90), S("30663", B, -190, -44, -30, ry=90), S("6141", DG, -196, -30, -30, rz=90), n=71)
 step(S("2412b", DTAN, -204, -52, 22, rz=90), n=72)
-step(S("85984", B, -220, -54, 24, ry=270), n=73)
+step(S("3069b", B, -220, -54, 24, ry=90), n=73)
 step(*door(-1), n=74)
 step(P("3024", LG, -210, -40, -50), S("54200", LG, -212, -48, -50), S("63864", LG, -150, -44, -66), n=75)
-step(S("30663", B, -110, -54, -30, ry=90), n=76)
+step(S("87087", LG, -212, -52, -66, ry=0), S("54200", B, -212, -64, -66, ry=90), n=76)
 # --- Muso: blocco fari (77-86)
 step(P("3795", B, -340, 0, 0, 90), P("3022", B, -340, -8, 0), n=77)
 step(*[P("3022", B, -340, -8, 40*s) for s in both], n=78)
@@ -136,7 +138,8 @@ step(n=86)
 step(P("3001", RED, -290, -56, 0, 90), *[S("50745", LG, -270, -14, 70*s, ry=180 if s > 0 else 0) for s in both], n=87)
 step(P("3460", LG, -260, -56, 0, 90), n=89)
 step(P("3034", B, -270, -64, 0), n=90)
-step(P("10202", LG, -270, -72, 0), *[P("2431", LG, -270, -72, 70*s) for s in both], S("29119", LG, -330, -66, 70, ry=90), S("29120", LG, -330, -66, -70, ry=90), n=91)
+step(P("10202", LG, -270, -72, 0), *[P("2431", LG, -270, -72, 70*s) for s in both], S("29119", LG, -330, -66, 70, ry=90), S("29120", LG, -330, -66, -70, ry=90), *[S("2431", LG, x, -50, 72*s, rx=-90*s) for s in both for x in (-300, -240)],
+     *[S("3069b", LG, -340, -44, 72*s, rx=-90*s) for s in both], n=91)
 step(*[S("54200", LG, -204, -78, 70*s, ry=90) for s in both], *[S("85984", LG, -344, -68, 40*s, ry=90) for s in both], *[P("4085c", LG, -190, -72, 70*s) for s in both], n=92)
 def canopy():
     prof = [(-216, -70, 64), (-160, -116, 50), (-86, -116, 50), (-58, -82, 56)]  # x, y alto, semilarghezza
@@ -162,24 +165,27 @@ step(*[x for s in both for x in (S("60592", DG, -366, -38, 40*s, ry=90), S("6060
 step(*[S("54200", DG, -368, -38, 68*s, ry=180 if s > 0 else 0) for s in both], n=98)
 step(*[S("11477", SAND, -372, -12, 68*s, ry=90+28*s) for s in both], n=99)
 step(S("63864", B, -381, -36, 0, rx=90, ry=90), n=100)
-step(n=101)
-step(n=102)
+step(*[S("3069b", B, -376, -38, 52*s, rx=90, ry=90) for s in both],
+     *[S("3070b", WHITE, -381, -38, z*s, rz=-90) for s in both for z in (42, 62)], n=101)
+step(*[S("2431", B, -368, -52, z, ry=90) for z in (-40, 40)], *[S("3069b", DG, -346, -54, z, ry=90) for z in (-40, 0, 40)],
+     S("3069b", B, -368, -52, 0, ry=90), n=102)
 # --- Dettagli, cavi, flusso (103-117)
 step(S("43723", LG, -330, 2, 66), S("6141", DG, -340, -10, 72), S("3070b", SAND, -356, -6, 72, rz=-90), n=103)
 step(S("43722", LG, -330, 2, -66), S("6141", DG, -340, -10, -72), S("3070b", SAND, -356, -6, -72, rz=-90), n=104)
-step(tube(B, [(-340,-10,78),(-318,-58,84),(-230,-56,84),(-200,-30,84),(-170,6,82),(-50,6,82),(-40,-60,74),(30,-66,66),(70,-50,72)]), n=105)
+step(tube(B, [(-348,-20,74),(-336,-58,76),(-305,-64,76),(-232,-62,76),(-210,-46,78),(-190,-2,78),(-60,-2,78),(-44,-46,76),(20,-62,72),(62,-52,70)]), n=105)
 step(*[S("3062b", LG, -76, -124, 36*s) for s in both], *[S("11477", SAND, -76, -138, 36*s, ry=270) for s in both], n=106)
 step(S("4589", SAND, 16, -100, -46, rz=90), S("48729b", SAND, -10, -100, -46, rz=90), n=107)
 def arc(s):
     return [S("11477", SAND, x, y, z*s, rx=t, ry=270) for x, y, z, t in ((-56, -116, 58, 15), (-30, -100, 66, 40), (-12, -74, 72, 70))]
 step(*arc(1), n=108)
 step(*arc(-1), n=109)
-step(tube(B, [(-340,-10,-78),(-318,-58,-84),(-230,-56,-84),(-200,-30,-84),(-170,6,-82),(-50,6,-82),(-40,-60,-74),(30,-66,-66),(70,-50,-72)]), n=110)
+step(tube(B, [(-348,-20,-74),(-336,-58,-76),(-305,-64,-76),(-232,-62,-76),(-210,-46,-78),(-190,-2,-78),(-60,-2,-78),(-44,-46,-76),(20,-62,-72),(62,-52,-70)]), n=110)
 step(S("11477", SAND, -12, -48, 76, rx=90, ry=270), S("11477", SAND, 4, -28, 78, rx=30, ry=270), n=111)
 step(S("11477", SAND, -12, -48, -76, rx=90, ry=270), S("11477", SAND, 4, -28, -78, rx=30, ry=270), n=112)
 step(tube(LG, [(-80,-122,46),(60,-104,54)], 5), tube(LG, [(-80,-122,-46),(60,-104,-54)], 5), n=113)
 step(S("26047", YELLOW, 30, -96, 0), n=114)
-step(S("63864", WHITE, 100, -20, 0, rx=-90, ry=90), S("24246", ORANGE, 102, -24, -10, rx=-90, ry=90), n=115)
+step(S("63864", WHITE, 102, -22, 0, rx=-90, ry=90),
+     *[S("87079", B, 92, -24, 40*s, rx=-90, ry=90) for s in both], S("87079", DG, 62, -66, 0, ry=90), n=115)
 step(tube(B, [(-10,-110,-24),(-8,-132,-24),(120,-290,-24)], 3), S("6141", B, 122, -292, -24, rz=45), n=116)
 wheels = []
 for x in (0, -270):
@@ -187,17 +193,23 @@ for x in (0, -270):
         wheels += [S("6015", B, x, 4, 80*s), S("6014b", LG, x, 4, 82*s, ry=180 if s > 0 else 0),
                    S("98138", DG, x, 4, 94*s, rx=-90*s), S("4274", TAN, x, 4, 66*s, ry=90)]
 step(*wheels, n=117)
-# --- Minifigure (torso, gambe, testa senza stampe)
-def fig(x, z, torso, legs, arms, hair, hair_color):
-    y = -76  # spalle; i piedi poggiano a y=+4
-    o = lambda part, color, dx, dy, dz: f"1 {color} {x+dx} {y+dy} {z+dz} 1 0 0 0 1 0 0 0 1 {part}.dat"
-    for p in ("973", "3815", "3816", "3817", "3626c", "3818", "3819", "3820", hair): fetch(p + ".dat")
+# --- Minifigure (matrici di montaggio standard LDraw; il davanti è -z)
+ID = "1 0 0 0 1 0 0 0 1"
+def fig(x, z, torso, legs, hair, hair_color, tool=None):
+    y = -68  # spalle: i piedi poggiano a y=+4
+    def o(part, color, dx, dy, dz, m=ID):
+        fetch(part + ".dat")
+        return f"1 {color} {x+dx} {y+dy} {z+dz} {m} {part}.dat"
     step(o("3815", legs, 0, 32, 0), o("3816", legs, 0, 44, 0), o("3817", legs, 0, 44, 0), n="Minifigure")
-    step(o("973", torso, 0, 0, 0), o("3818", arms, -15, 8, 0), o("3819", arms, 15, 8, 0),
-         o("3820", 78, -23, 26, -10), o("3820", 78, 23, 26, -10), n="Minifigure")
-    step(o("3626c", 78, 0, -24, 0), o(hair, hair_color, 0, -24, 0), n="Minifigure")
-fig(-390, 150, RED, BLUE, BLUE, "62810", 6)
-fig(40, 160, WHITE, WHITE, WHITE, "3901", WHITE)
+    step(o("973", torso, 0, 0, 0),
+         o("3818", torso if torso == WHITE else BLUE, -15.6, 8, 0, "0.985 -0.170 0 0.170 0.985 0 0 0 1"),
+         o("3819", torso if torso == WHITE else BLUE, 15.6, 8, 0, "0.985 0.170 0 -0.170 0.985 0 0 0 1"),
+         o("3820", 78, -23, 26, -10, "0.985 -0.120 0.120 0.170 0.697 -0.697 0 0.707 0.707"),
+         o("3820", 78, 23, 26, -10, "0.985 0.120 -0.120 -0.170 0.697 -0.697 0 0.707 0.707"), n="Minifigure")
+    extra = [S(tool, DGRAY, x - 24, y + 24, z - 22)] if tool else []
+    step(o("3626c", 78, 0, -24, 0), o(hair, hair_color, 0, -24, 0), *extra, n="Minifigure")
+fig(-390, -130, RED, BLUE, "62810", 6)
+fig(40, -170, WHITE, WHITE, "21269", WHITE, "4006")
 
 # --- Adesivi e stampe: texture disegnate in index.html, agganciate alla faccia di un pezzo.
 def decals():
@@ -227,13 +239,12 @@ def decals():
     add(67, part("3068b"), "fiancata", [0,0,1], 36, 30)                           # adesivo 2
     add(74, part("69729"), "fiancata", [0,0,-1], 116, 30)
     add(74, part("3068b"), "fiancata", [0,0,-1], 36, 30)
-    add(73, part("85984"), "crono", [0,-1,0], 36, 16)                             # adesivo 5
-    add(101, part("63864", BLACK), "dmc", [-1,0,0], 52, 18) if any(n == 101 and s for n, s in zip(nums, steps)) else \
-        add(100, part("63864"), "dmc", [-1,0,0], 52, 18)                          # adesivo 1
+    add(73, part("3069b"), "crono", [0,-1,0], 38, 18)                             # adesivo 5
+    add(100, part("63864", BLACK), "dmc", [-1,0,0], 52, 18)                    # adesivo 1
     add(115, part("63864"), "targa", [1,0,0], 56, 22)
-    add("Minifigure", part("3626c"), "faccia-marty" if False else "faccia", [0,0,-1], 24, 20, 2)
-    add("Minifigure", part("973", RED), "torso-marty", [0,0,-1], 27, 29)
-    add("Minifigure", part("973", WHITE), "torso-doc", [0,0,-1], 27, 29)
+    add("Minifigure", part("3626c"), "faccia-marty" if False else "faccia", [0,0,-1], 24, 20, 1)
+    add("Minifigure", part("973", RED), "torso-marty", [0,0,-1], 34, 30, 2)
+    add("Minifigure", part("973", WHITE), "torso-doc", [0,0,-1], 34, 30, 2)
     faces = [d for d in out if d["kind"] == "faccia"]
     for d, who in zip(faces, ("marty", "doc")):
         d["kind"], d["r"] = "faccia-" + who, abs(d["c"][2] - box(pieces[d["i"]])[2][0]) and (box(pieces[d["i"]])[2][1] - box(pieces[d["i"]])[2][0]) / 2
