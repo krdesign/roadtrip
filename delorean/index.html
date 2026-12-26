@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DeLorean 77256 – Making of</title>
 <meta name="claude:search" content="Animazione 3D di un montaggio a mattoncini, pezzo per pezzo, di un modellino della DeLorean di Ritorno al Futuro. Si riproduce, si scorre con il cursore e si ruota il modello. Progetto amatoriale non ufficiale.">
 <style>
@@ -12,6 +12,14 @@ canvas{display:block}
 button{font:inherit;padding:8px 14px}
 #s{flex:1;min-width:160px}
 @media(max-width:600px){#ui{flex-wrap:wrap}#s{flex-basis:100%;order:-1}}
+/* controlli in stile glassmorphism */
+body{min-height:100vh;min-height:100dvh;background:radial-gradient(60% 55% at 15% 85%,#6b3fd4 0,transparent 70%),radial-gradient(55% 50% at 88% 75%,#0f8fb8 0,transparent 70%),radial-gradient(70% 60% at 70% 5%,#33406e 0,transparent 70%),#171a2b}
+#ui{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:12px 14px;border-radius:20px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 36px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+#ui button{color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2);cursor:pointer;transition:background .15s}
+#ui button:hover{background:rgba(255,255,255,.24)}
+#ui button:focus-visible,#s:focus-visible{outline:2px solid #8fe3ff;outline-offset:2px}
+#s{accent-color:#8fe3ff}
+#label{text-shadow:0 1px 3px #0008;font-variant-numeric:tabular-nums}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
@@ -32,10 +40,9 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {LDrawLoader} from 'three/addons/loaders/LDrawLoader.js';
 import {LDrawConditionalLineMaterial} from 'three/addons/materials/LDrawConditionalLineMaterial.js';
 
-const renderer = new THREE.WebGLRenderer({antialias: true});
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x2a2e38);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x555566, 2));
 const sun = new THREE.DirectionalLight(0xffffff, 1.5);
 sun.position.set(200, 400, 300);

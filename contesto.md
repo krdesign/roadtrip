@@ -17,3 +17,4 @@
 - Strumento di confronto: `viewer.manual(passo)` usa la stessa angolazione del manuale.
 - Aperto: passi dopo il 27 non ancora confrontati uno per uno; 401 pezzi, con vari riempitivi.
 - Personaggi: stampe ridisegnate in alta risoluzione (aderenti al busto, niente più ritagli dal manuale); gilet 3D imbottito per Marty su busto blu.
+- Interfaccia in stile glassmorphism (pannello sfocato, sfondo sfumato).
