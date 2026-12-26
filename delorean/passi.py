@@ -20,6 +20,43 @@ def S(part, color, x, y, z, rx=0, ry=0, rz=0):
     o = [t - sum(r[i][j] * c[j] for j in range(3)) for i, t in enumerate((x, y, z))]
     return f"1 {color} " + " ".join(f"{v:g}" for v in o + sum(r, [])) + f" {part}.dat"
 
+def spline(pts, n=10):
+    """Catmull-Rom centripeta: curva morbida che passa per i punti, senza cappi né rigonfiamenti."""
+    est = [[2*pts[0][i] - pts[1][i] for i in range(3)], *pts, [2*pts[-1][i] - pts[-2][i] for i in range(3)]]
+    out = []
+    for p0, p1, p2, p3 in zip(est, est[1:], est[2:], est[3:]):
+        t = [0]
+        for a, b in ((p0, p1), (p1, p2), (p2, p3)): t.append(t[-1] + (math.dist(a, b) ** .5 or 1e-3))
+        mix = lambda a, b, ta, tb, u: [(tb-u)/(tb-ta)*a[i] + (u-ta)/(tb-ta)*b[i] for i in range(3)]
+        for k in range(n):
+            u = t[1] + (t[2] - t[1]) * k / n
+            a1, a2, a3 = mix(p0, p1, t[0], t[1], u), mix(p1, p2, t[1], t[2], u), mix(p2, p3, t[2], t[3], u)
+            out.append(mix(mix(a1, a2, t[0], t[2], u), mix(a2, a3, t[1], t[3], u), t[1], t[2], u))
+    return out + [list(pts[-1])]
+
+def liscio(color, pts, rad=3.5, lati=16):
+    """Tubo flessibile lungo una spline: anelli continui, la sezione non si torce nelle curve."""
+    pts = spline(pts)
+    unit = lambda v: [c / math.sqrt(sum(x*x for x in v)) for c in v]
+    cr = lambda u, v: [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]]
+    rings, e = [], None
+    for k, p in enumerate(pts):
+        a, b = pts[max(k-1, 0)], pts[min(k+1, len(pts)-1)]
+        t = unit([b[i] - a[i] for i in range(3)])
+        if e is None: e = unit(cr(t, [0,1,0] if abs(t[1]) < .9 else [1,0,0]))
+        else:
+            d = sum(e[i]*t[i] for i in range(3)); e = unit([e[i] - d*t[i] for i in range(3)])
+        f = cr(t, e)
+        rings.append([[p[i] + rad*(math.cos(2*math.pi*j/lati)*e[i] + math.sin(2*math.pi*j/lati)*f[i]) for i in range(3)] for j in range(lati)])
+    fmt = lambda q: " ".join(f"{v:.2f}" for p in q for v in p)
+    tris = ["4 16 " + fmt((A[j], A[(j+1) % lati], B[(j+1) % lati], B[j])) for A, B in zip(rings, rings[1:]) for j in range(lati)]
+    for c, ring in ((pts[0], rings[0]), (pts[-1], rings[-1])):   # tappi
+        for j in range(lati):
+            tris += ["3 16 " + fmt((c, ring[j], ring[(j+1) % lati])), "2 24 " + fmt((ring[j], ring[(j+1) % lati]))]
+    name = f"cavo{len(custom)}.dat"
+    custom[name] = "0 cavo\n" + "\n".join(tris)
+    return f"1 {color} 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
+
 def tube(color, pts, rad=3.5):
     """Cavo/antenna: tubo generato (sostituisce i pezzi flessibili)."""
     tris = []
@@ -50,6 +87,23 @@ def tube(color, pts, rad=3.5):
 B = BLACK; LG = LGRAY; DG = DGRAY
 both = (1, -1)
 L, R_ = 1, -1
+
+def cavo_lungo(s):
+    """Cavo nero dal frontale al motore, un pezzo per lato (passi 105 e 110, percorso di pag. 111)."""
+    via = [(-362,-14,86), (-346,-32,84), (-322,-52,82), (-292,-63,80), (-258,-68,76),      # sopra la ruota, nel gancio
+           (-236,-58,80), (-223,-36,83), (-217,-12,84), (-206,0,84),                       # giù dietro la ruota
+           (-170,1,84), (-110,1,84), (-60,0,84),                                           # lungo il sottoporta
+           (-46,-10,83), (-41,-34,83), (-40,-58,81), (-34,-76,74), (-20,-86,62), (-6,-86,54)]   # su fino al motore
+    via = [(x, y, z*s) for x, y, z in via]
+    pezzi = [liscio(B, via, 3.2), tube(DG, [(-362,-14,80*s), (-362,-14,92*s)], 6), tube(DG, [(-10,-86,54*s), (4,-86,52*s)], 6)]
+    nome = f"cavo_lungo{(s + 1) // 2}.dat"                        # un solo pezzo, con i due attacchi
+    righe = []
+    for riga in pezzi:
+        t = riga.split(); col, parte = t[1], custom.pop(t[-1])
+        righe += [l.replace(" 16 ", f" {col} ", 1) if l[0] in "34" else l for l in parte.split("\n")[1:]]
+    custom[nome] = "0 cavo\n" + "\n".join(righe)
+    return [f"1 16 0 0 0 1 0 0 0 1 0 0 0 1 {nome}"]
+
 
 # --- Carrozzeria liscia: cofano e fiancate ridisegnati dalle viste del manuale (sostituiscono pezzi a scalini)
 def mesh(name, facce, linee=()):
@@ -188,12 +242,12 @@ step(S("6628", DG, -28, -72, 0), n=44)
 step(n=45)
 step(*[S("32062", DTAN, 0, -60, 22*s, rz=90) for s in both], *[S("6536", DG, 0, -84, 22*s) for s in both], n=46)
 step(*[S("6536", DG, -28, -72, 20*s, ry=90) for s in both], *[S("4274", B, -28, -86, 20*s, rz=90) for s in both], n=47)
-step(tube(DG, [(-30,-74,32),(-12,-92,40),(8,-80,34)]), tube(DG, [(-30,-74,-32),(-12,-92,-40),(8,-80,-34)]), S("4274", DG, -16, -84, 0, ry=90), n=48)
+step(liscio(DG, [(-30,-74,32),(-12,-92,40),(8,-80,34)]), liscio(DG, [(-30,-74,-32),(-12,-92,-40),(8,-80,-34)]), S("4274", DG, -16, -84, 0, ry=90), n=48)
 step(S("6628", RED, 6, -74, 40, rz=90), n=49)
 step(S("6628", DG, -20, -92, -8, ry=90), P("3794b", DG, -20, -80, -8), n=50)
 step(*[S("3937", LG, 16, -62, 30*s, ry=90) for s in both], *[S("3938", DG, 20, -74, 30*s, ry=90) for s in both], n=51)
 step(P("98100", B, 30, -72, 0), P("14769", DTAN, 30, -80, 0), n=52)
-step(tube(DBLUE, [(28,-78,4),(26,-102,4),(8,-116,2),(-12,-108,0),(-18,-92,0)], 5), n=53)
+step(liscio(DBLUE, [(28,-78,4),(26,-102,4),(8,-116,2),(-12,-108,0),(-18,-92,0)], 5), n=53)
 step(*[S("85861", DG, 44, -62, 26*s) for s in both], *[P("87087", RED, 48, -72, 44*s) for s in both], n=54)
 step(*[S("11211", B, 68, -56, 30*s, ry=90) for s in both], *[S("54200", B, 68, -68, 30*s, ry=270) for s in both], n=55)
 step(*[S("63864", LG, 84, -52, 30*s, rx=-90, ry=90) for s in both], n=56)
@@ -340,7 +394,7 @@ step(*[blocco(DG, -383, -364, -63.5, -54, *z) for z in ((30, 70), (-70, -30))], 
 # --- Dettagli, cavi, flusso (103-117)
 step(S("43723", LG, -330, 2, 66), S("6141", DG, -340, -10, 72), S("3070b", TBLUE, -356, -6, 72, rz=-90), n=103)
 step(S("43722", LG, -330, 2, -66), S("6141", DG, -340, -10, -72), S("3070b", TBLUE, -356, -6, -72, rz=-90), n=104)
-step(tube(B, [(-362,-14,80),(-352,-34,81),(-335,-48,81),(-312,-55,81),(-285,-57,81),(-258,-55,81),(-235,-52,81),(-220,-55,79),(-212,-62,72)], 3), n=105)
+step(*cavo_lungo(1), n=105)
 def nastro(sgn, i0, i1):
     """Fascia del flusso: nastro liscio azzurro trasparente con striscia argento (l'adesivo)."""
     ctrl = [(-78,-134,22), (-72,-134,44), (-54,-122,60), (-30,-106,69), (-13,-84,74), (-10,-56,81), (2,-34,82), (26,-22,82), (58,-18,81)]
@@ -397,7 +451,7 @@ step(*[S("3062b", LG, -76, -124, 36*s) for s in both], *[l for s in both for l i
 step(S("4589", TBLUE, 16, -100, -46, rz=90), S("48729b", TBLUE, -10, -100, -46, rz=90), n=107)
 step(*nastro(1, 2, 5), n=108)
 step(*nastro(-1, 2, 5), n=109)
-step(tube(B, [(-362,-14,-80),(-352,-34,-81),(-335,-48,-81),(-312,-55,-81),(-285,-57,-81),(-258,-55,-81),(-235,-52,-81),(-220,-55,-79),(-212,-62,-72)], 3), n=110)
+step(*cavo_lungo(-1), n=110)
 step(*nastro(1, 5, 8), n=111)
 step(*nastro(-1, 5, 8), n=112)
 step(tube(LG, [(-80,-122,46),(60,-104,54)], 5), tube(LG, [(-80,-122,-46),(60,-104,-54)], 5), n=113)
@@ -412,7 +466,7 @@ def ingranaggio():
         facce.append((297, [p(a, 13, -100.6), p(m, 13, -100.6), p(m, 18.5, -100), p(a, 18.5, -100)]))
     return mesh("frontale_ingranaggio.dat", facce)
 step(ingranaggio(), tube(YELLOW, [(30,-99,0), (30,-116,0)], 9),
-     tube(YELLOW, [(22,-115,0), (22,-124,0), (26,-129,0), (34,-129,0), (38,-124,0), (38,-115,0)], 2.8), n=114)
+     liscio(YELLOW, [(22,-115,0), (22,-124,0), (26,-129,0), (34,-129,0), (38,-124,0), (38,-115,0)], 2.8), n=114)
 # collari neri del tubo blu e i due perni rossi
 step(tube(B, [(28,-78,4), (28,-88,4)], 7), tube(B, [(-18,-90,0), (-18,-100,0)], 7),
      tube(RED, [(-6,-54,-46), (-6,-100,-46)], 3.5), tube(RED, [(-6,-78,-46), (-6,-88,-46)], 6),
@@ -424,7 +478,7 @@ for s_ in (1, -1):
          *[tube(B, [(x,-63.5,71.8*s_), (x,-65,75*s_)], 5) for x in (-18, 4)], n=57)
 # passaruota in rilievo
 for s_ in (1, -1):
-    step(*[tube(LG, [(cx + 40*math.cos(math.radians(g)), 4 - 40*math.sin(math.radians(g)), 80*s_) for g in range(10, 171, 16)], 4.5)
+    step(*[liscio(LG, [(cx + 40*math.cos(math.radians(g)), 4 - 40*math.sin(math.radians(g)), 80*s_) for g in range(10, 171, 16)], 4.5)
            for cx in (0, -270)], n=114)
 # specchietti, fori sopra la ruota posteriore, discese dei cavi
 for s_ in (1, -1):
@@ -432,23 +486,21 @@ for s_ in (1, -1):
          solido(DG, [(x, y, z * s_) for x in (-213, -195) for y, z in ((-64,80), (-72,80), (-72,96), (-64,96))]),
          solido(B, [(-213,-72,80*s_), (-213,-72,96*s_), (-195,-72,96*s_), (-195,-72,80*s_),
                     (-208,-82,82*s_), (-208,-82,92*s_), (-196,-82,92*s_), (-196,-82,82*s_)]),
-         tube(LG, [(-262,-58,72*s_), (-262,-72,72*s_), (-254,-72,72*s_), (-254,-68,72*s_)], 3),   # gancio del cavo
+         liscio(LG, [(-262,-58,72*s_), (-262,-72,72*s_), (-254,-72,72*s_), (-254,-68,72*s_)], 3),   # gancio del cavo
          solido(B, [(-372,-6,52*s_), (-360,-6,82*s_), (-336,-6,82*s_), (-340,-6,52*s_),            # aletta sotto l'angolo
                     (-372,0,52*s_), (-360,0,82*s_), (-336,0,82*s_), (-340,0,52*s_)]),
          *[tube(B, [(x,-43,77*s_), (x,-43,80.5*s_)], 5) for x in (-26, -8)], tube(B, [(70,-34,77*s_), (70,-34,83*s_)], 5.5),
-         tube(B, [(-232,-54,80*s_), (-224,-40,81*s_), (-219,-22,81*s_), (-218,-6,80*s_)], 3),
-         tube(B, [(-44,-60,81*s_), (-40,-36,81*s_), (-40,-6,80*s_)], 3), n=114)
+         n=114)
 # doppio cilindro sul tetto, con l'anello nero che regge l'antenna
 step(P("3023b", DG, -76, -124, 0, 90), *[tube(DG, [(-100,-131,7*s), (-64,-131,7*s)], 6) for s in both],
      *[tube(B, [(-106,-131,7*s), (-100,-131,7*s)], 4) for s in both],
-     tube(B, [(-64,-124,0), (-58,-130,0), (-58,-138,0), (-64,-142,0), (-70,-136,0)], 3), n=114)
+     liscio(B, [(-64,-124,0), (-58,-130,0), (-58,-138,0), (-64,-142,0), (-70,-136,0)], 3), n=114)
 # cofano: dettaglio argento alla base del vetro e perni neri dei cavi
 step(tube(179, [(-232,-67,-34), (-226,-71,-20), (-233,-68,-7), (-226,-72,7), (-233,-68,20), (-226,-70,34)], 3.2),
-     *[tube(179, [(-236,-67,z), (-222,-69,z)], 2.5) for z in (-30, -14, 2, 18, 30)],
-     *[tube(B, [(-362,-14,74*s), (-362,-14,89*s)], 7) for s in both], n=114)
+     *[tube(179, [(-236,-67,z), (-222,-69,z)], 2.5) for z in (-30, -14, 2, 18, 30)], n=114)
 step(S("63864", WHITE, 106, -34, 0, rx=-90, ry=90),
      S("87079", DG, 62, -66, 0, ry=90), n=115)
-step(tube(B, [(-10,-110,-24),(-8,-132,-24),(120,-290,-24)], 3), S("6141", B, 122, -292, -24, rz=45), n=116)
+step(liscio(B, [(-10,-110,-24),(-8.6,-124,-24),(-6,-135,-24),(-1,-143,-24),(12,-158,-24),(66,-224,-24),(120,-290,-24)], 3), S("6141", B, 122, -292, -24, rz=45), n=116)
 def rivoluzione(name, profilo, n=48):
     """Solido di rotazione attorno a z (profilo = punti raggio,z): gomma liscia e cerchio del set."""
     ring = [[(r*math.cos(2*math.pi*k/n), r*math.sin(2*math.pi*k/n), z) for r, z in profilo] for k in range(n)]

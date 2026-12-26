@@ -36,3 +36,4 @@
 - Muso corretto su segnalazione utente: cofano piatto, tegole scure larghe, bottoni dietro la calandra. 392 pezzi.
 - Nuovo pulsante "Esplodi / Ricomponi" in index.html.
 - Cofano rifatto piatto a tegole rettangolari (pp. 99-103), bordo alto delle fiancate spianato. Richiesta utente: niente curve, proporzioni prese dalle tegole.
+- Tubi su spline (Catmull-Rom centripeta). I due cavi neri lunghi ora vanno dal motore al frontale in un pezzo unico per lato (pag. 111). 386 pezzi.
