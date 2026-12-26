@@ -97,15 +97,19 @@ for _ in (0,):
 step(*lights, n=58)
 step(*[S("54200", ORANGE, 92, -52, 68*s, ry=270) for s in both], n=59)
 step(P("3022", DG, 56, -64, 0), P("2412b", DG, 56, -72, 0, 90), n=60)
-for n, s in ((61, 1), (62, -1)):
-    step(S("99781", DG, 66, -80, 42*s), S("3040b", B, 62, -96, 42*s, ry=270), P("3794b", DG, 44, -80, 42*s, 90),
-         *[S("61409", B, 86, -94, z*s, rz=90) for z in (32, 52)], S("85984", B, 44, -90, 42*s, ry=90), n=n)
+for n, s in ((61, 1), (62, -1)):  # turbine: griglie verticali verso la coda, cofanatura spiovente verso l'abitacolo
+    step(S("99207", B, 68, -80, 42*s, ry=270), *[S("3040b", B, 62, -96, 42*s + d, ry=90) for d in (-10, 10)],
+         P("3794b", DG, 46, -84, 42*s, 90), *[S("61409", B, 86, -88, 42*s + d, rx=-90, rz=90) for d in (-10, 10)],
+         S("85984", B, 72, -112, 42*s, ry=270), n=n)
 step(S("11477", LG, -40, -16, 72, ry=90), S("2412b", LG, -40, -4, 72), S("3070b", LG, -52, -28, 72, rx=-90), n=63)
 step(S("11477", LG, -40, -16, -72, ry=90), S("2412b", LG, -40, -4, -72), S("3070b", LG, -52, -28, -72, rx=90), n=64)
 step(P("3666", WHITE, -270, -40, 0, 90), P("77850", B, -250, -32, 0, 90), n=65)
 # --- Portiere e interni (66-76)
 def door(s):
-    return ([S("87079", LG, -155, -26, 76*s, rx=-90*s)] +
+    # portiera 2x6, pannello del parafango posteriore e chiusure: senza, il fianco resta aperto
+    return ([S("69729", LG, -155, -24, 74*s, rx=-90*s),
+             S("3068b", LG, -72, -24, 72*s, rx=-90*s), S("3069b", LG, -46, -44, 70*s, rx=-90*s),
+             S("3069b", LG, 62, -30, 70*s, rx=-90*s), S("3069b", LG, -228, -36, 70*s, rx=-90*s)] +
             [S("63868", LG, -215 + 22*k, -2, 68*s, ry=90) for k in range(5)] +
             [S("63868", B, -105, -2, 68*s, ry=90)])
 step(*door(1), n=67)
@@ -141,12 +145,12 @@ def canopy():
     for k, ((x0, y0, w0), (x1, y1, w1)) in enumerate(zip(prof, prof[1:])):
         roof = k == 1
         q(16 if roof else TCLEAR, (x0, y0, -w0), (x1, y1, -w1), (x1, y1, w1), (x0, y0, w0))
-        if roof: custom["tetto.dat"] = "0 tetto\n" + tris.pop()
+        if roof: tris.pop()  # il tetto sono due tegole vere
         for s in (1, -1):
             q(TCLEAR, (x0, base, 66*s), (x1, base, 66*s), (x1, y1, w1*s), (x0, y0, w0*s))
     custom["parabrezza.dat"] = "0 parabrezza\n" + "\n".join(tris)
     pillars = [tube(LGRAY, [(x, y, w*s) for x, y, w in prof], 4) for s in (1, -1)]
-    return ["1 16 0 0 0 1 0 0 0 1 0 0 0 1 parabrezza.dat", f"1 {LGRAY} 0 0 0 1 0 0 0 1 0 0 0 1 tetto.dat"] + pillars
+    return ["1 16 0 0 0 1 0 0 0 1 0 0 0 1 parabrezza.dat"] + pillars + [S("87079", LG, -123, -120, 20*s, ry=90) for s in (1, -1)]
 step(*canopy(), n=93)
 # --- Paraurti anteriore (94-102)
 for_front = []
@@ -219,8 +223,10 @@ def decals():
     add(20, part("3070b"), "tasti", [0,-1,0], 18, 18)
     add(63, part("3070b"), "freccia", [0,0,1], 18, 14)                            # adesivo 4
     add(64, part("3070b"), "freccia", [0,0,-1], 18, 14)                           # adesivo 3
-    add(67, part("87079"), "fiancata", [0,0,1], 76, 26)                           # adesivo 2
-    add(74, part("87079"), "fiancata", [0,0,-1], 76, 26)
+    add(67, part("69729"), "fiancata", [0,0,1], 116, 30)
+    add(67, part("3068b"), "fiancata", [0,0,1], 36, 30)                           # adesivo 2
+    add(74, part("69729"), "fiancata", [0,0,-1], 116, 30)
+    add(74, part("3068b"), "fiancata", [0,0,-1], 36, 30)
     add(73, part("85984"), "crono", [0,-1,0], 36, 16)                             # adesivo 5
     add(101, part("63864", BLACK), "dmc", [-1,0,0], 52, 18) if any(n == 101 and s for n, s in zip(nums, steps)) else \
         add(100, part("63864"), "dmc", [-1,0,0], 52, 18)                          # adesivo 1
