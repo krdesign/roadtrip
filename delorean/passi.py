@@ -143,18 +143,50 @@ step(P("10202", LG, -270, -72, 0), *[P("2431", LG, -270, -72, 70*s) for s in bot
      *[S("3068b", LG, -210, -30, 68*s, rx=-90*s) for s in both], *[S("3069b", LG, -326, -28, 68*s, rx=-90*s) for s in both], n=91)
 step(*[S("54200", LG, -204, -78, 70*s, ry=90) for s in both], *[S("85984", LG, -344, -68, 40*s, ry=90) for s in both], *[P("4085c", LG, -190, -72, 70*s) for s in both], n=92)
 def canopy():
-    prof = [(-216, -70, 64), (-160, -116, 50), (-86, -116, 50), (-58, -82, 56)]  # x, y alto, semilarghezza
-    base, tris = -44, []
-    q = lambda c, *p: tris.append(f"4 {c} " + " ".join(f"{v:g}" for pt in (p[::-1] if c != TCLEAR else p) for v in pt))
-    for k, ((x0, y0, w0), (x1, y1, w1)) in enumerate(zip(prof, prof[1:])):
-        roof = k == 1
-        q(16 if roof else TCLEAR, (x0, y0, -w0), (x1, y1, -w1), (x1, y1, w1), (x0, y0, w0))
-        if roof: tris.pop()  # il tetto sono due tegole vere
-        for s in (1, -1):
-            q(TCLEAR, (x0, base, 66*s), (x1, base, 66*s), (x1, y1, w1*s), (x0, y0, w0*s))
-    custom["parabrezza.dat"] = "0 parabrezza\n" + "\n".join(tris)
-    pillars = [tube(LGRAY, [(x, y, w*s) for x, y, w in prof], 4) for s in (1, -1)]
-    return ["1 16 0 0 0 1 0 0 0 1 0 0 0 1 parabrezza.dat"] + pillars + [S("87079", LG, -123, -120, 20*s, ry=90) for s in (1, -1)]
+    """Parabrezza e tettuccio in un pezzo solo (elemento 6585375, non in LDraw), ridisegnato da pag. 126."""
+    fetch("stud.dat")
+    body = []
+    fmt = lambda p: " ".join(f"{v:.2f}" for pt in p for v in pt)
+    def poly(color, *p):
+        # tutte le facce orientate verso l'esterno, altrimenti le normali si annullano e restano nere
+        u, v = [p[1][i] - p[0][i] for i in range(3)], [p[2][i] - p[0][i] for i in range(3)]
+        n = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
+        out = [sum(q[i] for q in p) / len(p) - c for i, c in enumerate((-135, -60, 0))]
+        if sum(n[i] * out[i] for i in range(3)) < 0: p = p[::-1]
+        for i in range(1, len(p) - 1):
+            body.append(f"3 {color} " + fmt((p[0], p[i], p[i+1])))
+    def edge(*p):
+        for k in range(len(p)): body.append("2 24 " + fmt((p[k], p[(k+1) % len(p)])))
+    def mix(a, b, t): return [a[i] + (b[i] - a[i]) * t for i in range(3)]
+    def window(a, b, c, d, u, v):
+        """Vetro con cornice: a-b lato basso-anteriore, u/v = spessore relativo della cornice."""
+        at = lambda s_, t: mix(mix(a, b, t), mix(d, c, t), s_)
+        inner = [at(u, v), at(u, 1-v), at(1-u, 1-v), at(1-u, v)]
+        outer = [a, b, c, d]
+        for k in range(4):
+            poly(LG, outer[k], outer[(k+1) % 4], inner[(k+1) % 4], inner[k])
+        poly(TCLEAR, *inner)
+        edge(*outer); edge(*inner)
+    F0, F1 = lambda s_: (-224, -68, 64*s_), lambda s_: (-156, -116, 46*s_)
+    R1, R0 = lambda s_: (-90, -116, 46*s_), lambda s_: (-54, -84, 56*s_)
+    window(F0(-1), F1(-1), F1(1), F0(1), .06, .1)                              # parabrezza
+    poly(LG, F1(-1), R1(-1), R1(1), F1(1)); edge(F1(-1), R1(-1), R1(1), F1(1))  # tetto
+    poly(LG, R1(-1), R0(-1), R0(1), R1(1)); edge(R1(-1), R0(-1), R0(1), R1(1))  # coda del tetto
+    for t in (.3, .5, .7):                                                      # feritoie del lunotto
+        p, q = mix(R1(-.6), R0(-.6), t), mix(R1(.6), R0(.6), t)
+        poly(DG, (p[0]+1, p[1]-2, p[2]), (q[0]+1, q[1]-2, q[2]), (q[0]+7, q[1]+1, q[2]), (p[0]+7, p[1]+1, p[2]))
+    for s_ in (1, -1):
+        low0, low1 = (-224, -68, 64*s_), (-92, -66, 66*s_)
+        top0, top1 = F1(s_), (-102, -116, 46*s_)
+        window(low0, top0, top1, low1, .08, .09)                                # finestrino
+        poly(LG, top1, R1(s_), R0(s_), (-54, -66, 62*s_), low1)                 # montante posteriore
+        edge(top1, R1(s_), R0(s_), (-54, -66, 62*s_), low1)
+        poly(LG, low0, low1, (-54, -66, 62*s_), (-54, -48, 62*s_), (-224, -48, 64*s_))   # fascia di appoggio
+        edge((-224, -48, 64*s_), (-54, -48, 62*s_))
+        body.append(f"1 {LG} -106 -116 {10*s_} 1 0 0 0 1 0 0 0 1 stud.dat")
+    poly(LG, (-224, -68, -12), (-224, -68, 12), (-232, -62, 9), (-232, -62, -9))   # linguetta anteriore
+    custom["parabrezza.dat"] = "0 parabrezza\n" + "\n".join(body)
+    return ["1 16 0 0 0 1 0 0 0 1 0 0 0 1 parabrezza.dat"]
 step(*canopy(), n=93)
 # --- Paraurti anteriore (94-102)
 for_front = []
@@ -221,11 +253,27 @@ step(S("26047", YELLOW, 30, -96, 0), n=114)
 step(S("63864", WHITE, 102, -22, 0, rx=-90, ry=90),
      *[S("87079", B, 92, -24, 40*s, rx=-90, ry=90) for s in both], S("87079", DG, 62, -66, 0, ry=90), n=115)
 step(tube(B, [(-10,-110,-24),(-8,-132,-24),(120,-290,-24)], 3), S("6141", B, 122, -292, -24, rz=45), n=116)
+def rivoluzione(name, profilo, n=48):
+    """Solido di rotazione attorno a z (profilo = punti raggio,z): gomma liscia e cerchio del set."""
+    ring = [[(r*math.cos(2*math.pi*k/n), r*math.sin(2*math.pi*k/n), z) for r, z in profilo] for k in range(n)]
+    fmt = lambda p: " ".join(f"{v:.2f}" for pt in p for v in pt)
+    body = []
+    for k in range(n):
+        A, C = ring[k], ring[(k+1) % n]
+        for j in range(len(profilo) - 1):
+            if profilo[j][0] == 0: body.append("3 16 " + fmt((A[j], C[j+1], A[j+1])))
+            elif profilo[j+1][0] == 0: body.append("3 16 " + fmt((A[j], C[j], A[j+1])))
+            else: body.append("4 16 " + fmt((A[j], C[j], C[j+1], A[j+1])))
+        for j in range(1, len(profilo) - 1):
+            if profilo[j][0]: body.append("2 24 " + fmt((A[j], C[j])))
+    custom[name] = f"0 {name}\n" + "\n".join(body)
+    return lambda color, x, y, z: f"1 {color} {x:g} {y:g} {z:g} 1 0 0 0 1 0 0 0 1 {name}"
+gomma = rivoluzione("gomma.dat", [(23,-13), (28,-13), (31,-10), (31,10), (28,13), (23,13), (23,-13)])
+cerchio = rivoluzione("cerchio.dat", [(0,-11), (23,-11), (23,11), (0,11)])
 wheels = []
 for x in (0, -270):
     for s in both:
-        wheels += [S("6015", B, x, 4, 80*s), S("6014b", LG, x, 4, 82*s, ry=180 if s > 0 else 0),
-                   S("98138", DG, x, 4, 94*s, rx=-90*s), S("4274", TAN, x, 4, 66*s, ry=90)]
+        wheels += [gomma(B, x, 4, 80*s), cerchio(179, x, 4, 80*s), S("4274", TAN, x, 4, 64*s, ry=90)]
 step(*wheels, n=117)
 # --- Minifigure (matrici di montaggio standard LDraw; il davanti è -z)
 ID = "1 0 0 0 1 0 0 0 1"
@@ -274,8 +322,11 @@ def decals():
     add(74, part("69729"), "fiancata", [0,0,-1], 116, 30)
     add(74, part("3068b"), "fiancata", [0,0,-1], 36, 30)
     add(73, part("3069b"), "crono", [0,-1,0], 38, 18)                             # adesivo 5
-    for side in (1, -1):                                                          # copricerchi argento
-        add(117, lambda t: t[14] == "98138.dat" and float(t[4]) * side > 0, "cerchio", [0,0,side], 34, 34)
+    for l in pieces:                                                              # copricerchi argento
+        t = l.split()
+        if t[14] == "cerchio.dat":
+            x, y, z = map(float, t[2:5]); side = 1 if z > 0 else -1
+            out.append({"i": pieces.index(l), "kind": "cerchio", "c": [x, y, z + 11.4*side], "n": [0, 0, side], "w": 45, "h": 45})
     add(100, part("63864", BLACK), "dmc", [-1,0,0], 59, 20)                    # adesivo 1
     add(101, part("3070b", WHITE), "faro", [-1,0,0], 20, 20)
     add(96, part("3069b", 43), "paraurti", [-1,0,0], 39, 19)

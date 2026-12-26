@@ -67,6 +67,8 @@ await loader.preloadMaterials('./LDConfig.ldr');
 const model = await loader.loadAsync('./model.mpd');
 model.rotation.x = Math.PI; // LDraw ha l'asse Y verso il basso
 const parts = model.children.filter(c => c.isGroup);
+// parabrezza e nastri sono mesh nostre: facce piatte, il caricatore altrimenti le sfuma e le annerisce
+model.traverse(o => /parabrezza|nastro/.test(o.name) && o.traverse(m => m.isMesh && m.geometry.computeVertexNormals()));
 const center = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
 model.position.sub(center);
 scene.add(model);
