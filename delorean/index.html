@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeLorean 77256 – Making of</title>
+<style>
+body{margin:0;background:#14161c;color:#eee;font:15px system-ui,sans-serif;overflow:hidden}
+canvas{display:block}
+#ui{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:14px;background:#0009}
+button{font:inherit;padding:8px 14px}
+#s{flex:1;min-width:0}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<div id="ui">
+<button id="prev" aria-label="Indietro">◀</button>
+<button id="play">▶ Riproduci</button>
+<button id="next" aria-label="Avanti">▶|</button>
+<input id="s" type="range" min="0" value="0" aria-label="Pezzo">
+<span id="label">Carico…</span>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {LDrawLoader} from 'three/addons/loaders/LDrawLoader.js';
+import {LDrawConditionalLineMaterial} from 'three/addons/materials/LDrawConditionalLineMaterial.js';
+
+const renderer = new THREE.WebGLRenderer({antialias: true});
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a2e38);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x555566, 2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(200, 400, 300);
+scene.add(sun);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+camera.position.set(380, 330, 480);
+const controls = new OrbitControls(camera, renderer.domElement);
+const resize = () => {
+  renderer.setPixelRatio(devicePixelRatio);
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+};
+addEventListener('resize', resize);
+resize();
+
+const loader = new LDrawLoader();
+loader.setConditionalLineMaterial(LDrawConditionalLineMaterial);
+await loader.preloadMaterials('./LDConfig.ldr');
+const model = await loader.loadAsync('./model.mpd');
+model.rotation.x = Math.PI; // LDraw ha l'asse Y verso il basso
+const parts = model.children.filter(c => c.isGroup);
+const center = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
+model.position.sub(center);
+scene.add(model);
+const home = parts.map(p => p.position.y);
+
+const $ = id => document.getElementById(id);
+$('s').max = parts.length;
+let shown = 0, drop = 1, timer = 0;
+function show(n, animate) {
+  shown = Math.max(0, Math.min(parts.length, n));
+  parts.forEach((p, i) => { p.visible = i < shown; p.position.y = home[i]; });
+  drop = animate ? 0 : 1;
+  $('s').value = shown;
+  const step = shown ? parts[shown - 1].userData.buildingStep + 1 : 0;
+  $('label').textContent = `Passo ${step} · pezzo ${shown}/${parts.length}`;
+}
+const stop = () => { clearInterval(timer); timer = 0; $('play').textContent = '▶ Riproduci'; };
+$('play').onclick = () => {
+  if (timer) return stop();
+  if (shown === parts.length) show(0);
+  $('play').textContent = '❚❚ Pausa';
+  timer = setInterval(() => shown < parts.length ? show(shown + 1, true) : stop(), 700);
+};
+$('next').onclick = () => { stop(); show(shown + 1, true); };
+$('prev').onclick = () => { stop(); show(shown - 1); };
+$('s').oninput = e => { stop(); show(+e.target.value); };
+show(0);
+window.viewer = {show, total: parts.length};
+
+renderer.setAnimationLoop(() => {
+  if (shown && drop < 1) {
+    drop = Math.min(1, drop + 0.04);
+    parts[shown - 1].position.y = home[shown - 1] - 90 * (1 - drop) ** 3; // Y negativa = dall'alto
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
