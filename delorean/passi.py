@@ -102,7 +102,10 @@ def cofano():
     prof = [(-370,-56), (-342,-68), (-300,-73), (-218,-77)]
     facce, linee = [], []
     for (x0, y0), (x1, y1) in zip(prof, prof[1:]):
-        facce.append((LG, [(x0, y0, -69), (x1, y1, -69), (x1, y1, 69), (x0, y0, 69)]))
+        scuro = DG if x1 <= -300 else LG                       # le due tegole scure ai lati dei bottoni
+        for za, zb, col in ((-69,-48,LG), (-48,-23,scuro), (-23,23,LG), (23,48,scuro), (48,69,LG)):
+            facce.append((col, [(x0, y0, za), (x1, y1, za), (x1, y1, zb), (x0, y0, zb)]))
+        linee += [[(x0, y0 - .3, z_), (x1, y1 - .3, z_)] for z_ in (-48,-23,23,48)]
         for s_ in (1, -1):
             facce.append((LG, [(x0, y0, 69*s_), (x1, y1, 69*s_), (x1, interp(TETTO_FIANCO, x1), 78*s_), (x0, interp(TETTO_FIANCO, x0), 78*s_)]))
             linee += [[(x0, y0 - .3, 69*s_), (x1, y1 - .3, 69*s_)], [(x0, y0 - .3, 36*s_), (x1, y1 - .3, 36*s_)]]
@@ -118,7 +121,7 @@ def cofano():
     pezzo = mesh("cofano.dat", facce, linee)
     for x in (-346, -326):
         for z in (-10, 10):   # bottoni dentro lo stesso pezzo
-            custom["cofano.dat"] += f"\n1 {LG} {x} {interp(prof, x):.2f} {z} 1 0 0 0 1 0 0 0 1 stud.dat"
+            custom["cofano.dat"] += f"\n1 {B} {x} {interp(prof, x):.2f} {z} 1 0 0 0 1 0 0 0 1 stud.dat"
     return [pezzo]
 
 def solido(color, pts):
@@ -412,7 +415,12 @@ for s_ in (1, -1):
 # specchietti, fori sopra la ruota posteriore, discese dei cavi
 for s_ in (1, -1):
     step(solido(LG, [(x, y, z * s_) for x in (-208, -196) for y, z in ((-58,74), (-66,74), (-68,86), (-60,86))]),
-         solido(B, [(x, y, z * s_) for x in (-213, -195) for y, z in ((-64,80), (-78,80), (-78,94), (-64,94))]),
+         solido(DG, [(x, y, z * s_) for x in (-213, -195) for y, z in ((-64,80), (-72,80), (-72,96), (-64,96))]),
+         solido(B, [(-213,-72,80*s_), (-213,-72,96*s_), (-195,-72,96*s_), (-195,-72,80*s_),
+                    (-208,-82,82*s_), (-208,-82,92*s_), (-196,-82,92*s_), (-196,-82,82*s_)]),
+         tube(LG, [(-262,-77,70*s_), (-262,-86,70*s_), (-254,-86,70*s_), (-254,-82,70*s_)], 3),   # gancio del cavo
+         solido(B, [(-372,-6,52*s_), (-360,-6,82*s_), (-336,-6,82*s_), (-340,-6,52*s_),            # aletta sotto l'angolo
+                    (-372,0,52*s_), (-360,0,82*s_), (-336,0,82*s_), (-340,0,52*s_)]),
          *[tube(B, [(x,-43,77*s_), (x,-43,80.5*s_)], 5) for x in (-26, -8)], tube(B, [(70,-34,77*s_), (70,-34,83*s_)], 5.5),
          tube(B, [(-232,-54,80*s_), (-224,-40,81*s_), (-219,-22,81*s_), (-218,-6,80*s_)], 3),
          tube(B, [(-44,-60,81*s_), (-40,-36,81*s_), (-40,-6,80*s_)], 3), n=114)

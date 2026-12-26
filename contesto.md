@@ -31,3 +31,4 @@
 - Coda rifatta sulle istruzioni: fascia nera con scritta, fanali trapezoidali arancio/rosso, targa tra le turbine, angoli azzurri dietro le ruote. 368 pezzi.
 - Turbine rifatte (cuneo con tegole, due griglie inclinate a lamelle) e vano motore: anello dentato, collari, perni rossi, paratie con fori. 378 pezzi.
 - Fiancate sulle istruzioni: fascia scura sulle portiere, battitacco nervato, specchietti, fori, discese dei cavi, passaruota in rilievo.
+- Frontale ricontrollato (pp. 104-110): tegole scure e bottoni neri sul cofano, specchietti, ganci sui parafanghi, alette sotto gli angoli. 392 pezzi.
