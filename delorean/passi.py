@@ -116,6 +116,30 @@ def cofano():
             custom["cofano.dat"] += f"\n1 {LG} {x} {interp(prof, x):.2f} {z} 1 0 0 0 1 0 0 0 1 stud.dat"
     return [pezzo]
 
+def solido(color, pts):
+    """Prisma a 8 vertici (4 davanti, 4 dietro, stesso ordine) con spigoli, facce verso l'esterno."""
+    name = f"frontale{len(custom)}.dat"
+    mid = [sum(p[i] for p in pts) / 8 for i in range(3)]
+    fmt = lambda p: " ".join(f"{v:.2f}" for pt in p for v in pt)
+    body = []
+    for f in ((0,1,2,3), (7,6,5,4), (0,4,5,1), (1,5,6,2), (2,6,7,3), (3,7,4,0)):
+        q = [pts[i] for i in f]
+        u, v = [q[1][i] - q[0][i] for i in range(3)], [q[2][i] - q[0][i] for i in range(3)]
+        n = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
+        if sum(n[i] * (sum(p[i] for p in q)/4 - mid[i]) for i in range(3)) < 0: q = q[::-1]
+        body.append("4 16 " + fmt(q))
+        body += ["2 24 " + fmt((q[k], q[(k+1) % 4])) for k in range(4)]
+    custom[name] = "0 frontale\n" + "\n".join(body)
+    return f"1 {color} 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
+
+def blocco(color, x0, x1, y0, y1, z0, z1):
+    return solido(color, [(x, y, z) for x in (x0, x1) for y, z in ((y0, z0), (y0, z1), (y1, z1), (y1, z0))])
+
+# Muso dalle istruzioni (passi 95-101): pezzi modellati, con gli adesivi elencati in STAMPE
+STAMPE = []
+def stampa(pezzo, kind, c, n, w, h):
+    STAMPE.append((pezzo, kind, c, n, w, h)); return pezzo
+
 # --- Abitacolo e retro (14-28)
 step(*[P("35480", DG, x, 0, z) for x in (-190, -90) for z in (-20, 20)], n=14)
 step(P("15573" if False else "3794b", DG, -250, -8, 0, 90), P("35480", DG, -210, 0, 0), *[P("6141", RED, x, -8, 0) for x in (-250, -130)], n=15)
@@ -129,10 +153,10 @@ step(*[S("99781", LG, -95, -38, z, ry=90*s) for s, z in ((1, 50), (-1, -50))], n
 step(*[corner(LG, -32, [(-10, 30*s), (10, 30*s), (10, 10*s)]) for s in both], n=23)
 step(P("3004", B, 60, -32, 0, 90), P("3460", LG, 10, -40, 0, 90), *[P("11211", LG, 60, -32, 40*s, 270) for s in both], n=25)
 step(*[S("99781", LG, 72, -24, 50*s) for s in both], n=26)
-step(*[P("77850", B, 68, 0, 60*s) for s in both], *[P("3023b", LG, 58, -8, 60*s) for s in both], *[S("11477", TBLUE, 74, -16, 62*s, rx=90, ry=270) for s in both], n=27)
+step(*[P("77850", B, 68, 0, 60*s) for s in both], *[P("3023b", LG, 58, -8, 60*s) for s in both], *[S("11477", TBLUE, 84, -18, 80*s, rx=90, ry=270) for s in both], n=27)
 step(*[corner(B, -48, [(30, 50*s), (50, 50*s), (50, 30*s)]) for s in both], *[P("3069b", LG, 40, -56, 50*s) for s in both], n=28)
 # --- Paraurti posteriore e telaio (29-42)
-step(P("4162", B, 86, -24, 0, 90), *[S("4070", B, 76, -24, -70 + 20*k, rz=90) for k in range(8)], *[S("85984", DG, 82, -44, 40*s, ry=90) for s in both], n=29)
+step(stampa(blocco(B, 88, 108, -22, -2, -82, 82), "coda", [108.6, -12, 0], [1,0,0], 150, 11), *[S("4070", B, 76, -24, -70 + 20*k, rz=90) for k in range(8)], *[S("85984", DG, 82, -44, 40*s, ry=90) for s in both], n=29)
 step(P("11211", LG, -20, -40, 0, 90), n=31)
 step(*[P("3023b", BLUE, 40, -48, z, 90) for z in (-20, 0, 20)], n=32)
 step(P("3020", B, -10, -48, 0, 90), *[P("2540", B, -20, -56, 20*s, 90) for s in both], n=33)
@@ -163,13 +187,14 @@ step(*[S("11211", B, 68, -56, 30*s, ry=90) for s in both], *[S("54200", B, 68, -
 step(*[S("63864", LG, 84, -52, 30*s, rx=-90, ry=90) for s in both], n=56)
 step(S("54200", B, 46, -86, 16, ry=270), S("54200", B, 46, -86, -16, ry=270), *[S("92947" if False else "3062b", B, 36, -68, 42*s) for s in both], n=57)
 # --- Luci posteriori e sfiati (58-65)
-for _ in (0,):
-    lights = []
-    for s in both:
-        lights += [S("3024", B, 80, -34, 50*s, rz=-90), S("4070", B, 76, -34, 68*s, rz=90), S("3024", WHITE, 90, -34, 50*s, rz=-90),
-                   S("3024", TRED, 98, -34, 50*s, rz=-90), S("3024", TRED, 90, -34, 68*s, rz=-90), S("3024", TRED, 98, -34, 68*s, rz=-90)]
-step(*lights, n=58)
-step(*[S("54200", ORANGE, 92, -52, 68*s, ry=270) for s in both], n=59)
+fanali = []
+for s_ in (1, -1):
+    # trapezio: più stretto in alto, leggermente inclinato in avanti
+    guscio = [(106, -23, 46*s_), (106, -23, 82*s_), (100, -54, 76*s_), (100, -54, 48*s_),
+              (80, -23, 46*s_), (80, -23, 82*s_), (80, -54, 76*s_), (80, -54, 48*s_)]
+    fanali.append(stampa(solido(DG, guscio), "fanale" if s_ > 0 else "fanale2", [103.8, -38.5, 63*s_], [.982, -.19, 0], 30, 25))
+step(*fanali, n=58)
+step(blocco(LG, 80, 98, -54, -22, -46, 46), n=59)
 step(P("3022", DG, 56, -64, 0), P("2412b", DG, 56, -72, 0, 90), n=60)
 for n, s in ((61, 1), (62, -1)):  # turbine: griglie verticali verso la coda, cofanatura spiovente verso l'abitacolo
     step(S("99207", B, 68, -80, 42*s, ry=270), *[S("3040b", B, 62, -96, 42*s + d, ry=90) for d in (-10, 10)],
@@ -257,30 +282,6 @@ def canopy():
 step(*canopy(), n=93)
 # --- Paraurti anteriore (94-102)
 for_front = []
-def solido(color, pts):
-    """Prisma a 8 vertici (4 davanti, 4 dietro, stesso ordine) con spigoli, facce verso l'esterno."""
-    name = f"frontale{len(custom)}.dat"
-    mid = [sum(p[i] for p in pts) / 8 for i in range(3)]
-    fmt = lambda p: " ".join(f"{v:.2f}" for pt in p for v in pt)
-    body = []
-    for f in ((0,1,2,3), (7,6,5,4), (0,4,5,1), (1,5,6,2), (2,6,7,3), (3,7,4,0)):
-        q = [pts[i] for i in f]
-        u, v = [q[1][i] - q[0][i] for i in range(3)], [q[2][i] - q[0][i] for i in range(3)]
-        n = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
-        if sum(n[i] * (sum(p[i] for p in q)/4 - mid[i]) for i in range(3)) < 0: q = q[::-1]
-        body.append("4 16 " + fmt(q))
-        body += ["2 24 " + fmt((q[k], q[(k+1) % 4])) for k in range(4)]
-    custom[name] = "0 frontale\n" + "\n".join(body)
-    return f"1 {color} 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
-
-def blocco(color, x0, x1, y0, y1, z0, z1):
-    return solido(color, [(x, y, z) for x in (x0, x1) for y, z in ((y0, z0), (y0, z1), (y1, z1), (y1, z0))])
-
-# Muso dalle istruzioni (passi 95-101): pezzi modellati, con gli adesivi elencati in STAMPE
-STAMPE = []
-def stampa(pezzo, kind, c, n, w, h):
-    STAMPE.append((pezzo, kind, c, n, w, h)); return pezzo
-
 step(blocco(DG, -380, -362, -28, -6, -70, 70), n=95)                                  # supporto
 fari = []
 for s_ in (1, -1):
@@ -375,8 +376,8 @@ step(P("3023b", DG, -76, -124, 0, 90), *[tube(DG, [(-100,-131,7*s), (-64,-131,7*
 step(tube(179, [(-232,-78,-34), (-226,-82,-20), (-233,-79,-7), (-226,-83,7), (-233,-79,20), (-226,-81,34)], 3.2),
      *[tube(179, [(-236,-78,z), (-222,-80,z)], 2.5) for z in (-30, -14, 2, 18, 30)],
      *[tube(B, [(-362,-14,74*s), (-362,-14,89*s)], 7) for s in both], n=114)
-step(S("63864", WHITE, 102, -22, 0, rx=-90, ry=90),
-     *[S("87079", B, 92, -24, 40*s, rx=-90, ry=90) for s in both], S("87079", DG, 62, -66, 0, ry=90), n=115)
+step(S("63864", WHITE, 106, -34, 0, rx=-90, ry=90),
+     S("87079", DG, 62, -66, 0, ry=90), n=115)
 step(tube(B, [(-10,-110,-24),(-8,-132,-24),(120,-290,-24)], 3), S("6141", B, 122, -292, -24, rz=45), n=116)
 def rivoluzione(name, profilo, n=48):
     """Solido di rotazione attorno a z (profilo = punti raggio,z): gomma liscia e cerchio del set."""
@@ -437,7 +438,6 @@ def decals():
             c[1] += dy
             out.append({"i": pieces.index(l), "kind": kind, "c": c, "n": normal, "w": w, "h": h})
     part = lambda name, color=None: lambda t: t[14] == name + ".dat" and (color is None or t[1] == str(color))
-    add(30 if 30 in nums else 29, part("4162"), "coda", [1,0,0], 150, 9)          # adesivo 6
     add(41, part("3070b"), "pannello", [-1,0,0], 30, 38)
     add(20, part("3070b"), "tasti", [0,-1,0], 18, 18)
     add(63, part("3070b"), "freccia", [0,0,1], 18, 14)                            # adesivo 4

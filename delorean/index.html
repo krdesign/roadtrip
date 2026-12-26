@@ -157,6 +157,14 @@ const poly = (g, color, p) => { g.fillStyle = color; g.beginPath(); for (let i =
 const box = (g, color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w, h); g.strokeStyle = '#26282c'; g.lineWidth = 5; g.strokeRect(x, y, w, h); };
 const eye = (g, x, y) => { g.fillStyle = '#14100f'; g.beginPath(); g.arc(x, y, 29, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 9, y - 10, 10, 0, 7); g.fill(); };
 // il busto si stringe verso l'alto: si disegna solo dentro la sua sagoma
+function fanale(g, mirror) {
+  if (mirror) { g.translate(300, 0); g.scale(-1, 1); }
+  g.fillStyle = '#2b2e33'; g.beginPath(); g.moveTo(22, 0); g.lineTo(278, 0); g.lineTo(300, 250); g.lineTo(0, 250); g.fill();
+  poly(g, '#ff9a1f', [44, 24, 140, 24, 140, 226, 26, 226]);
+  poly(g, '#d3121c', [152, 24, 256, 24, 274, 226, 152, 226]);
+  g.fillStyle = '#7d0a10'; for (let y = 74; y < 220; y += 50) g.fillRect(152, y, 122, 8);
+  g.fillStyle = '#c96a00'; for (let y = 74; y < 220; y += 50) g.fillRect(30, y, 110, 8);
+}
 const art = {
   // minifigure: ridisegnate in alta risoluzione sul modello delle immagini del manuale
   'faccia-marty': g => {
@@ -207,7 +215,8 @@ const art = {
     box(g, '#c9ced4', 0, 388, 512, 24);
   },
 
-  coda: g => { g.fillStyle='#222'; g.fillRect(0,0,256,64); for(let i=0;i<16;i++){g.fillStyle=i%2?'#555':'#777'; g.fillRect(i*16+2,16,12,32);} },
+  coda: g => { g.fillStyle = '#17191c'; g.fillRect(0, 0, 1400, 100); g.strokeStyle = '#8b9096'; g.lineWidth = 5; g.strokeRect(10, 10, 1380, 80);
+    g.fillStyle = '#cfd3d7'; g.font = 'italic 56px "Brush Script MT", "Segoe Script", cursive'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DeLorean', 330, 52); },
   pannello: g => { g.fillStyle='#333'; g.fillRect(0,0,256,64*4); for(let c=0;c<2;c++)for(let r=0;r<4;r++){g.fillStyle='#111';g.fillRect(20+c*124,16+r*60,92,44);g.fillStyle=['#f33','#fa0','#3d5','#f33'][r];for(let k=0;k<3;k++)g.fillRect(32+c*124+k*26,28+r*60,18,18);} },
   tasti: g => { g.fillStyle='#bbb'; g.fillRect(0,0,256,256); g.fillStyle='#333'; for(let x=0;x<3;x++)for(let y=0;y<4;y++)g.fillRect(35+x*68,20+y*58,50,40); },
   freccia: g => { g.fillStyle='#999'; g.fillRect(0,0,256,256); g.fillStyle='#f90'; g.fillRect(30,80,196,96); },
@@ -239,6 +248,8 @@ const art = {
       for (let i = x + 14; i < x + 124; i += 18) g.fillRect(i, y + 12, 7, 56);
     }
   },
+  fanale: g => fanale(g, false),                     // arancio all'esterno, rosso all'interno
+  fanale2: g => fanale(g, true),
   paraurti: g => {                                   // pannello argento puntinato (il bordo resta azzurro trasparente)
     const s = g.createLinearGradient(0, 24, 0, 232); s.addColorStop(0, '#f2f4f6'); s.addColorStop(.5, '#c6ccd2'); s.addColorStop(1, '#e4e8eb');
     g.fillStyle = s; g.fillRect(14, 26, 484, 204);
@@ -252,7 +263,7 @@ const art = {
   },
   targa: g => { g.fillStyle='#fff'; g.fillRect(0,0,512,200); g.textAlign='center'; g.fillStyle='#d33'; g.font='italic bold 52px sans-serif'; g.fillText('California',256,60); g.fillStyle='#124a9a'; g.font='bold 88px sans-serif'; g.fillText('OUTATIME',256,162); },
 };
-const sizes = {coda:[256,64], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[600,360], faro:[320,200], paraurti:[512,256], targa:[512,200], 'faccia-marty':[480,400], 'faccia-doc':[480,400], 'torso-marty':[512,412], 'torso-doc':[512,412]};
+const sizes = {coda:[1400,100], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[600,360], faro:[320,200], fanale:[300,250], fanale2:[300,250], paraurti:[512,256], targa:[512,200], 'faccia-marty':[480,400], 'faccia-doc':[480,400], 'torso-marty':[512,412], 'torso-doc':[512,412]};
 for (const d of await (await fetch('./decals.json')).json()) {
   const cv = document.createElement('canvas');
   [cv.width, cv.height] = sizes[d.kind] || [256,256];
