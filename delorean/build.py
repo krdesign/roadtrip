@@ -69,6 +69,7 @@ def corner(color, y, cells):
 
 nums = []
 def step(*lines, n=None):
+    if not lines: return  # LDrawLoader unisce gli STEP vuoti: le etichette slitterebbero
     nums.append(n if n is not None else len(steps) + 1)
     steps.append(list(lines))
 

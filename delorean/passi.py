@@ -225,7 +225,10 @@ def decals():
     add(101, part("63864", BLACK), "dmc", [-1,0,0], 52, 18) if any(n == 101 and s for n, s in zip(nums, steps)) else \
         add(100, part("63864"), "dmc", [-1,0,0], 52, 18)                          # adesivo 1
     add(115, part("63864"), "targa", [1,0,0], 56, 22)
-    add("Minifigure", part("3626c"), "faccia", [0,0,1], 22, 18, 2)
-    add("Minifigure", part("973", RED), "marty", [0,0,1], 30, 30)
-    add("Minifigure", part("973", WHITE), "doc", [0,0,1], 30, 30)
+    add("Minifigure", part("3626c"), "faccia-marty" if False else "faccia", [0,0,-1], 24, 20, 2)
+    add("Minifigure", part("973", RED), "torso-marty", [0,0,-1], 27, 29)
+    add("Minifigure", part("973", WHITE), "torso-doc", [0,0,-1], 27, 29)
+    faces = [d for d in out if d["kind"] == "faccia"]
+    for d, who in zip(faces, ("marty", "doc")):
+        d["kind"], d["r"] = "faccia-" + who, abs(d["c"][2] - box(pieces[d["i"]])[2][0]) and (box(pieces[d["i"]])[2][1] - box(pieces[d["i"]])[2][0]) / 2
     return out

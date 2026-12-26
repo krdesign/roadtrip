@@ -7,3 +7,6 @@
 - Richieste dell'utente: arrivare al risultato finale, texture per gli sticker, seguire le istruzioni.
 - Limiti: posizioni in gran parte stimate dai disegni (solo il telaio è ricavato con misure, pag. 15); telaio, parabrezza e cavi sono geometrie su misura; il numero pezzi non coincide esattamente con l'inventario.
 - Prossimo: confronto passo per passo col manuale, a partire dai passi 1-30.
+- Artefatto (privato) per verifica: https://claude.ai/artifact/SyhaBWRipkcvjJizBPL4g1
+- Volti e busti: ritagliati dal manuale (`delorean/textures/`), immagini LEGO: solo uso privato.
+- Aggiunta vista di verifica `viewer.manual(passo)` (angolazione del manuale); revisione passi 1-30 iniziata, posizioni non ancora corrette.

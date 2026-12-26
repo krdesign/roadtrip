@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DeLorean 77256 – Making of</title>
+<meta name="claude:search" content="Animazione 3D di un montaggio a mattoncini, pezzo per pezzo, di un modellino della DeLorean di Ritorno al Futuro. Si riproduce, si scorre con il cursore e si ruota il modello. Progetto amatoriale non ufficiale.">
 <style>
 body{margin:0;background:#14161c;color:#eee;font:15px system-ui,sans-serif;overflow:hidden}
 canvas{display:block}
 #ui{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:14px;background:#0009}
 button{font:inherit;padding:8px 14px}
 #s{flex:1;min-width:0}
+@media(max-width:600px){#ui{flex-wrap:wrap}#s{flex-basis:100%;order:-1}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
@@ -18,6 +20,7 @@ button{font:inherit;padding:8px 14px}
 <button id="prev" aria-label="Indietro">◀</button>
 <button id="play">▶ Riproduci</button>
 <button id="next" aria-label="Avanti">▶|</button>
+<button id="figs">Personaggi</button>
 <input id="s" type="range" min="0" value="0" aria-label="Pezzo">
 <span id="label">Carico…</span>
 </div>
@@ -70,23 +73,27 @@ const art = {
   crono: g => { g.fillStyle='#181818'; g.fillRect(0,0,512,224); g.font='bold 44px monospace'; [['#f43','OCT 26 1985'],['#4e6','NOV 05 1955'],['#fb2','DEC 26 2026']].forEach(([c,t],i)=>{g.fillStyle=c; g.fillText(t,108,58+i*70);}); },
   dmc: g => { g.fillStyle='#161616'; g.fillRect(0,0,512,176); g.strokeStyle='#ccc'; g.lineWidth=6; g.strokeRect(10,10,492,156); g.fillStyle='#ddd'; g.font='italic bold 96px sans-serif'; g.textAlign='center'; g.fillText('DMC',256,122); },
   targa: g => { g.fillStyle='#fff'; g.fillRect(0,0,512,200); g.textAlign='center'; g.fillStyle='#d33'; g.font='italic bold 52px sans-serif'; g.fillText('California',256,60); g.fillStyle='#124a9a'; g.font='bold 88px sans-serif'; g.fillText('OUTATIME',256,162); },
-  faccia: g => { g.fillStyle='#222'; for(const x of [80,176]){g.beginPath();g.arc(x,90,18,0,7);g.fill();} g.strokeStyle='#222'; g.lineWidth=12; g.beginPath(); g.arc(128,130,55,.5,2.64); g.stroke(); },
-  marty: g => { g.fillStyle='#4a86c8'; g.fillRect(58,20,140,200); g.fillStyle='#fff'; g.fillRect(108,20,40,200); g.strokeStyle='#5a0000'; g.lineWidth=8; for(const y of [80,140,200]){g.beginPath();g.moveTo(10,y);g.lineTo(70,y);g.moveTo(186,y);g.lineTo(246,y);g.stroke();} },
-  doc: g => { g.strokeStyle='#777'; g.lineWidth=6; g.beginPath(); g.moveTo(128,10); g.lineTo(128,246); g.stroke(); g.fillStyle='#e8a020'; g.fillRect(40,60,50,70); g.fillStyle='#3a8'; g.fillRect(166,90,46,46); },
 };
 const sizes = {coda:[256,64], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[512,176], targa:[512,200]};
 for (const d of await (await fetch('./decals.json')).json()) {
-  const cv = document.createElement('canvas');
-  [cv.width, cv.height] = sizes[d.kind] || [256,256];
-  art[d.kind](cv.getContext('2d'));
-  const map = new THREE.CanvasTexture(cv);
+  let map;
+  if (art[d.kind]) {
+    const cv = document.createElement('canvas');
+    [cv.width, cv.height] = sizes[d.kind] || [256,256];
+    art[d.kind](cv.getContext('2d'));
+    map = new THREE.CanvasTexture(cv);
+  } else map = await new THREE.TextureLoader().loadAsync(`./textures/${d.kind}.png`); // ritagli dal manuale
   map.colorSpace = THREE.SRGBColorSpace;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.h),
-    new THREE.MeshStandardMaterial({map, transparent: true, side: THREE.DoubleSide, roughness: .5}));
+  // le facce si avvolgono sulla testa (cilindro), il resto è piatto
+  const geo = d.r ? new THREE.CylinderGeometry(d.r + .4, d.r + .4, d.h, 24, 1, true, -d.w / d.r / 2, d.w / d.r)
+                  : new THREE.PlaneGeometry(d.w, d.h);
+  const mesh = new THREE.Mesh(geo,
+    new THREE.MeshStandardMaterial({map, transparent: true, side: d.r ? THREE.FrontSide : THREE.DoubleSide, roughness: .5}));
   scene.updateMatrixWorld(true);
   const pos = model.localToWorld(new THREE.Vector3(...d.c));
   const n = new THREE.Vector3(d.n[0], -d.n[1], -d.n[2]);
   mesh.position.copy(pos);
+  if (d.r) mesh.position.addScaledVector(n, -(d.r + .6)); // asse della testa
   if (n.y) mesh.up.set(1, 0, 0); // facce orizzontali: alto verso la coda
   mesh.lookAt(pos.clone().add(n));
   scene.add(mesh);
@@ -111,11 +118,46 @@ $('play').onclick = () => {
   $('play').textContent = '❚❚ Pausa';
   timer = setInterval(() => shown < parts.length ? show(shown + 1, true) : stop(), 700);
 };
+// primo piano sulle minifigure; un secondo clic torna alla macchina
+const home0 = camera.position.clone(), target0 = controls.target.clone();
+let zoom = false;
+$('figs').onclick = () => {
+  stop(); zoom = !zoom; show(parts.length);
+  if (zoom) figures(); else { camera.position.copy(home0); controls.target.copy(target0); controls.update(); }
+};
 $('next').onclick = () => { stop(); show(shown + 1, true); };
 $('prev').onclick = () => { stop(); show(shown - 1); };
 $('s').oninput = e => { stop(); show(+e.target.value); };
 show(0);
-window.viewer = {show, total: parts.length, view: (x,y,z) => { camera.position.set(x,y,z); controls.update(); }};
+// Vista di verifica: stessa angolazione dei disegni del manuale (proiezione ortografica)
+function manual(n) {
+  renderer.setAnimationLoop(null);
+  $('ui').style.display = 'none';
+  show(parts.filter(p => typeof nums[p.userData.buildingStep] === 'number' && nums[p.userData.buildingStep] <= n).length);
+  scene.background.set(0xe3e3e3);
+  scene.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  parts.forEach(p => p.visible && box.expandByObject(p));
+  const c = box.getCenter(new THREE.Vector3());
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
+  cam.position.set(0.458, 0.602, 0.654).multiplyScalar(1500).add(c);
+  cam.lookAt(c);
+  const r = box.getSize(new THREE.Vector3()).length() * .5, a = innerWidth / innerHeight;
+  Object.assign(cam, {left: -r * a, right: r * a, top: r, bottom: -r});
+  cam.updateProjectionMatrix();
+  renderer.render(scene, cam);
+}
+// Primo piano sulle minifigure
+function figures() {
+  parts.forEach(p => p.visible = nums[p.userData.buildingStep] === 'Minifigure');
+  const box = new THREE.Box3();
+  parts.forEach(p => p.visible && box.expandByObject(p));
+  const c = box.getCenter(new THREE.Vector3()), w = box.getSize(new THREE.Vector3()).x;
+  controls.target.copy(c);
+  camera.position.set(c.x, c.y + 40, c.z + Math.max(w, 120) * 1.6);
+  controls.update();
+}
+window.viewer = {figures, manual, show, total: parts.length, view: (x,y,z) => { camera.position.set(x,y,z); controls.update(); }};
 
 renderer.setAnimationLoop(() => {
   if (shown && drop < 1) {
