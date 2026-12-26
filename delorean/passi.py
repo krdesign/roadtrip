@@ -42,6 +42,65 @@ B = BLACK; LG = LGRAY; DG = DGRAY
 both = (1, -1)
 L, R_ = 1, -1
 
+# --- Carrozzeria liscia: cofano e fiancate ridisegnati dalle viste del manuale (sostituiscono pezzi a scalini)
+def mesh(name, facce, linee=()):
+    fmt = lambda p: " ".join(f"{v:.2f}" for pt in p for v in pt)
+    custom[name] = "0 " + name + "\n" + "\n".join([f"4 {c} " + fmt(q) for c, q in facce] + ["2 24 " + fmt(l) for l in linee])
+    return f"1 16 0 0 0 1 0 0 0 1 0 0 0 1 {name}"
+
+def interp(punti, x):
+    for (x0, y0), (x1, y1) in zip(punti, punti[1:]):
+        if x0 <= x <= x1: return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return punti[-1][1]
+
+TETTO_FIANCO = [(-368,-54), (-340,-67), (-218,-75), (-206,-52), (-62,-50), (-40,-57), (60,-56), (94,-48)]
+
+def fiancata(sgn):
+    z = 78 * sgn
+    ruote, R = (-270, 0), 36
+    xs = sorted({float(x) for x in range(-368, 95, 4)} | {p[0] for p in TETTO_FIANCO} | {cx + d for cx in ruote for d in (-R, R)} | {94.0})
+    def basso(x):
+        y = -14 if x < -330 else -2
+        for cx in ruote:
+            if abs(x - cx) < R: y = min(y, 4 - math.sqrt(R*R - (x - cx)**2))
+        return y
+    facce, linee = [], []
+    for a, b in zip(xs, xs[1:]):
+        ta, tb, ba, bb = interp(TETTO_FIANCO, a), interp(TETTO_FIANCO, b), basso(a), basso(b)
+        # fasce orizzontali: lamiera, modanatura nera continua, lamiera
+        for colore, y0, y1 in ((LG, -200, -28), (B, -28, -20), (LG, -20, 50)):
+            q = [(a, max(ta, min(ba, y0)), z), (b, max(tb, min(bb, y0)), z), (b, max(tb, min(bb, y1)), z), (a, max(ta, min(ba, y1)), z)]
+            if q[3][1] - q[0][1] > .1 or q[2][1] - q[1][1] > .1: facce.append((colore, q))
+        facce.append((LG, [(a, ta, z), (b, tb, z), (b, tb, 68*sgn), (a, ta, 68*sgn)]))   # labbro che chiude verso la scocca
+        linee += [[(a, ta, z), (b, tb, z)], [(a, ba, z), (b, bb, z)]]
+    for cx in ruote:                                                       # parafango a filo
+        n = 20
+        for k in range(n):
+            p = lambda j, rr: (cx + rr*math.cos(math.pi*j/n), 4 - rr*math.sin(math.pi*j/n), z + 2*sgn)
+            facce.append((LG, [p(k, R), p(k+1, R), p(k+1, R+6), p(k, R+6)]))
+            linee += [[p(k, R), p(k+1, R)], [p(k, R+6), p(k+1, R+6)]]
+    for x in (-206, -92, -40):                                             # tagli di portiera
+        linee.append([(x, interp(TETTO_FIANCO, x), z + .3*sgn), (x, -2, z + .3*sgn)])
+    linee += [[(-206,-42,z+.3*sgn), (-92,-42,z+.3*sgn)]]
+    return mesh(f"scocca{1 if sgn > 0 else 2}.dat", facce, linee)
+
+def cofano():
+    prof = [(-370,-56), (-342,-68), (-300,-73), (-218,-77)]
+    facce, linee = [], []
+    for (x0, y0), (x1, y1) in zip(prof, prof[1:]):
+        facce.append((LG, [(x0, y0, -69), (x1, y1, -69), (x1, y1, 69), (x0, y0, 69)]))
+        for s_ in (1, -1):
+            facce.append((LG, [(x0, y0, 69*s_), (x1, y1, 69*s_), (x1, interp(TETTO_FIANCO, x1), 78*s_), (x0, interp(TETTO_FIANCO, x0), 78*s_)]))
+            linee += [[(x0, y0 - .3, 69*s_), (x1, y1 - .3, 69*s_)], [(x0, y0 - .3, 36*s_), (x1, y1 - .3, 36*s_)]]
+        linee.append([(x1, y1 - .3, -69), (x1, y1 - .3, 69)])
+    facce.append((B, [(-370,-56,-69), (-370,-56,69), (-370,-48,69), (-370,-48,-69)]))    # bordo sopra i fari
+    fetch("stud.dat")
+    pezzo = mesh("cofano.dat", facce, linee)
+    for x in (-346, -326):
+        for z in (-10, 10):   # bottoni dentro lo stesso pezzo
+            custom["cofano.dat"] += f"\n1 {DG} {x} {interp(prof, x):.2f} {z} 1 0 0 0 1 0 0 0 1 stud.dat"
+    return [pezzo]
+
 # --- Abitacolo e retro (14-28)
 step(*[P("35480", DG, x, 0, z) for x in (-190, -90) for z in (-20, 20)], n=14)
 step(P("15573" if False else "3794b", DG, -250, -8, 0, 90), P("35480", DG, -210, 0, 0), *[P("6141", RED, x, -8, 0) for x in (-250, -130)], n=15)
@@ -57,7 +116,7 @@ step(*[S("50745", LG, 0, -14, 65*s, ry=180 if s > 0 else 0) for s in both], n=24
 step(P("3004", B, 60, -32, 0, 90), P("3460", LG, 10, -40, 0, 90), *[P("11211", LG, 60, -32, 40*s, 270) for s in both], n=25)
 step(*[S("99781", LG, 72, -24, 50*s) for s in both], n=26)
 step(*[P("77850", B, 68, 0, 60*s) for s in both], *[P("3023b", LG, 58, -8, 60*s) for s in both], *[S("11477", TBLUE, 74, -16, 62*s, rx=90, ry=270) for s in both], n=27)
-step(*[corner(B, -48, [(30, 50*s), (50, 50*s), (50, 30*s)]) for s in both], *[P("3069b", LG, 40, -56, 50*s) for s in both], *[S("2431", LG, 8, -48, 70*s, rx=-90*s) for s in both], n=28)
+step(*[corner(B, -48, [(30, 50*s), (50, 50*s), (50, 30*s)]) for s in both], *[P("3069b", LG, 40, -56, 50*s) for s in both], n=28)
 # --- Paraurti posteriore e telaio (29-42)
 step(P("4162", B, 86, -24, 0, 90), *[S("4070", B, 76, -24, -70 + 20*k, rz=90) for k in range(8)], *[S("85984", DG, 82, -44, 40*s, ry=90) for s in both], n=29)
 step(P("11211", LG, -20, -40, 0, 90), n=31)
@@ -107,12 +166,7 @@ step(S("11477", LG, -40, -16, -72, ry=90), S("2412b", LG, -40, -4, -72), S("3070
 step(P("3666", WHITE, -270, -40, 0, 90), P("77850", B, -250, -32, 0, 90), n=65)
 # --- Portiere e interni (66-76)
 def door(s):
-    # portiera 2x6, pannello del parafango posteriore e chiusure: senza, il fianco resta aperto
-    return ([S("69729", LG, -155, -24, 74*s, rx=-90*s),
-             S("3068b", LG, -72, -24, 72*s, rx=-90*s), S("3069b", LG, -46, -44, 70*s, rx=-90*s),
-             S("3069b", LG, 62, -30, 70*s, rx=-90*s), S("3069b", LG, -228, -36, 70*s, rx=-90*s)] +
-            [S("63868", LG, -215 + 22*k, -2, 68*s, ry=90) for k in range(5)] +
-            [S("63868", B, -105, -2, 68*s, ry=90)])
+    return [fiancata(s)] + [S("63868", LG, -215 + 22*k, -2, 70*s, ry=90) for k in range(5)] + [S("63868", B, -105, -2, 70*s, ry=90)]
 step(*door(1), n=67)
 step(P("3024", LG, -210, -40, 50), S("54200", LG, -212, -48, 50), S("63864", LG, -150, -44, 66), n=68)
 step(S("87087", LG, -212, -52, 66, ry=180), S("54200", B, -212, -64, 66, ry=90), n=69)
@@ -138,10 +192,8 @@ step(n=86)
 step(P("3001", RED, -290, -56, 0, 90), *[S("50745", LG, -270, -14, 66*s, ry=180 if s > 0 else 0) for s in both], n=87)
 step(P("3460", LG, -260, -56, 0, 90), n=89)
 step(P("3034", B, -270, -64, 0), n=90)
-step(P("10202", LG, -270, -72, 0), *[P("2431", LG, -270, -72, 70*s) for s in both], S("29119", LG, -330, -66, 70, ry=90), S("29120", LG, -330, -66, -70, ry=90), *[S("2431", LG, x, -50, 72*s, rx=-90*s) for s in both for x in (-300, -240)],
-     *[S("3069b", LG, -340, -44, 72*s, rx=-90*s) for s in both],
-     *[S("3068b", LG, -210, -30, 68*s, rx=-90*s) for s in both], *[S("3069b", LG, -326, -28, 68*s, rx=-90*s) for s in both], n=91)
-step(*[S("54200", LG, -204, -78, 70*s, ry=90) for s in both], *[S("85984", LG, -344, -68, 40*s, ry=90) for s in both], *[P("4085c", LG, -190, -72, 70*s) for s in both], n=92)
+step(*cofano(), n=91)
+step(*[S("54200", LG, -204, -78, 70*s, ry=90) for s in both], *[P("4085c", LG, -190, -72, 70*s) for s in both], n=92)
 def canopy():
     """Parabrezza e tettuccio in un pezzo solo (elemento 6585375, non in LDraw), ridisegnato da pag. 126."""
     fetch("stud.dat")
@@ -205,10 +257,10 @@ step(*[S("2431", B, -368, -52, z, ry=90) for z in (-40, 40)], *[S("3069b", DG, -
 # --- Dettagli, cavi, flusso (103-117)
 step(S("43723", LG, -330, 2, 66), S("6141", DG, -340, -10, 72), S("3070b", TBLUE, -356, -6, 72, rz=-90), n=103)
 step(S("43722", LG, -330, 2, -66), S("6141", DG, -340, -10, -72), S("3070b", TBLUE, -356, -6, -72, rz=-90), n=104)
-step(tube(B, [(-348,-20,74),(-336,-58,76),(-305,-64,76),(-232,-62,76),(-210,-46,78),(-190,-2,78),(-60,-2,78),(-44,-46,76),(20,-62,72),(62,-52,70)]), n=105)
+step(tube(B, [(-362,-14,80),(-352,-34,81),(-335,-48,81),(-312,-55,81),(-285,-57,81),(-258,-55,81),(-235,-52,81),(-220,-55,79),(-212,-62,72)], 3), n=105)
 def nastro(sgn, i0, i1):
     """Fascia del flusso: nastro liscio azzurro trasparente con striscia argento (l'adesivo)."""
-    ctrl = [(-78,-134,22), (-72,-134,44), (-54,-122,60), (-30,-106,69), (-13,-84,74), (-10,-56,77), (2,-34,79), (26,-22,80), (58,-18,79)]
+    ctrl = [(-78,-134,22), (-72,-134,44), (-54,-122,60), (-30,-106,69), (-13,-84,74), (-10,-56,81), (2,-34,82), (26,-22,82), (58,-18,81)]
     ctrl = [ctrl[0]] + ctrl + [ctrl[-1]]
     pts = []
     for k in range(1, len(ctrl) - 2):
@@ -245,7 +297,7 @@ step(*[S("3062b", LG, -76, -124, 36*s) for s in both], *[l for s in both for l i
 step(S("4589", TBLUE, 16, -100, -46, rz=90), S("48729b", TBLUE, -10, -100, -46, rz=90), n=107)
 step(*nastro(1, 2, 5), n=108)
 step(*nastro(-1, 2, 5), n=109)
-step(tube(B, [(-348,-20,-74),(-336,-58,-76),(-305,-64,-76),(-232,-62,-76),(-210,-46,-78),(-190,-2,-78),(-60,-2,-78),(-44,-46,-76),(20,-62,-72),(62,-52,-70)]), n=110)
+step(tube(B, [(-362,-14,-80),(-352,-34,-81),(-335,-48,-81),(-312,-55,-81),(-285,-57,-81),(-258,-55,-81),(-235,-52,-81),(-220,-55,-79),(-212,-62,-72)], 3), n=110)
 step(*nastro(1, 5, 8), n=111)
 step(*nastro(-1, 5, 8), n=112)
 step(tube(LG, [(-80,-122,46),(60,-104,54)], 5), tube(LG, [(-80,-122,-46),(60,-104,-54)], 5), n=113)
@@ -273,7 +325,7 @@ cerchio = rivoluzione("cerchio.dat", [(0,-11), (23,-11), (23,11), (0,11)])
 wheels = []
 for x in (0, -270):
     for s in both:
-        wheels += [gomma(B, x, 4, 80*s), cerchio(179, x, 4, 80*s), S("4274", TAN, x, 4, 64*s, ry=90)]
+        wheels += [gomma(B, x, 4, 74*s), cerchio(179, x, 4, 74*s), S("4274", TAN, x, 4, 64*s, ry=90)]
 step(*wheels, n=117)
 # --- Minifigure (matrici di montaggio standard LDraw; il davanti è -z)
 ID = "1 0 0 0 1 0 0 0 1"

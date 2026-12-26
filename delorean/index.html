@@ -69,7 +69,7 @@ const model = await loader.loadAsync('./model.mpd');
 model.rotation.x = Math.PI; // LDraw ha l'asse Y verso il basso
 const parts = model.children.filter(c => c.isGroup);
 // parabrezza e nastri sono mesh nostre: facce piatte, il caricatore altrimenti le sfuma e le annerisce
-model.traverse(o => /parabrezza|nastro/.test(o.name) && o.traverse(m => m.isMesh && m.geometry.computeVertexNormals()));
+model.traverse(o => /parabrezza|nastro|scocca|cofano/.test(o.name) && o.traverse(m => m.isMesh && m.geometry.computeVertexNormals()));
 const center = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
 model.position.sub(center);
 scene.add(model);
@@ -359,7 +359,7 @@ function manual(n, view) { // view: dove punta la coda nel disegno (UR, DR, DL, 
   parts.forEach(p => p.visible && box.expandByObject(p));
   const c = box.getCenter(new THREE.Vector3());
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
-  const dirs = {UR: [-0.458, 0.602, 0.654], DR: [0.654, 0.602, 0.458], DL: [0.458, 0.602, -0.654], UL: [-0.654, 0.602, -0.458]};
+  const dirs = {UR: [-0.458, 0.602, 0.654], DR: [0.654, 0.602, 0.458], DL: [0.458, 0.602, -0.654], UL: [-0.654, 0.602, -0.458], LATO: [0, 0, 1], MUSO: [-1, 0, 0], CODA: [1, 0, 0], PIANTA: [0, 1, 0.001]};
   const dir = dirs[view || (n < 9 ? 'DR' : 'UR')];
   cam.position.set(...dir).multiplyScalar(1500).add(c);
   cam.lookAt(c);
