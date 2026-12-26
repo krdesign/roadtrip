@@ -90,35 +90,61 @@ function bust(d, map) {
   scene.updateMatrixWorld(true);
   extra.forEach(m => parts[d.i].attach(m));
 }
-// Gilet imbottito di Marty: fasce bombate, davanti aperto, schiena intera
+// Gilet imbottito di Marty: un guscio che avvolge il busto (fasce bombate, davanti aperto),
+// collo arrotondato e tasche. z = faccia anteriore del busto, che è profondo 20.
 function vest(x, y, z) {
-  const plastic = new THREE.MeshStandardMaterial({color: 0xb80d12, roughness: .28});
-  const half = dy => 16 + dy / 8 + .6;
-  const pad = (pts, front, depth) => {
-    const shape = new THREE.Shape(pts.map(([px, py]) => new THREE.Vector2(px, py)));
-    const geo = new THREE.ExtrudeGeometry(shape, {depth, bevelThickness: 1.6, bevelSize: 1.1, bevelSegments: 4});
-    const m = new THREE.Mesh(geo, plastic);
-    m.position.set(x, y, front);
-    model.add(m);
-    return m;
-  };
+  const red = new THREE.MeshStandardMaterial({color: 0xc80f14, roughness: .32, side: THREE.DoubleSide});
+  const black = new THREE.MeshStandardMaterial({color: 0x17100f, roughness: .4});
   const out = [];
-  const blob = (pts, z0, depth, r) => {
-    const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([px, py]) => new THREE.Vector2(px, py))),
-      {depth, bevelThickness: r, bevelSize: r * .8, bevelSegments: 8, curveSegments: 16});
-    const m = new THREE.Mesh(geo, plastic);
-    m.position.set(x, y, z0);
-    model.add(m);
-    out.push(m);
+  const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z + 10); model.add(m); out.push(m); return m; };
+  const smooth = t => Math.sqrt(Math.min(1, Math.max(0, t)));
+  const rows = [0, 9.5, 19, 29.5];                       // cuciture orizzontali
+  const puff = v => {
+    const i = v < rows[1] ? 0 : v < rows[2] ? 1 : 2;
+    return .5 + 1.7 * Math.pow(Math.max(0, Math.sin(Math.PI * (v - rows[i]) / (rows[i + 1] - rows[i]))), .4);
   };
-  for (const [a, b] of [[2, 10], [12.5, 20], [22.5, 28]]) {
-    for (const s of [-1, 1]) {
-      blob([[s * 7, a], [s * (half(a) - .5), a], [s * (half(b) - .5), b], [s * 7, b]], z - 11.5, .5, 2.4); // davanti
-      blob([[s * (half(a) - .6), a], [s * (half(a) + .6), a], [s * (half(b) + .6), b], [s * (half(b) - .6), b]], z - 10, 20, 1.6); // fianco
+  const NU = 160, NV = 96, pos = [], idx = [];
+  for (let j = 0; j <= NV; j++) {
+    const v = 29.5 * j / NV, hw = 16 + v / 8, d = 10, r = 2.5, gap = 6.2 - v / 20;
+    // perimetro del busto, dal bordo aperto sinistro a quello destro passando per la schiena
+    const path = [[-gap, -d, 0, -1], [-hw + r, -d, 0, -1]];
+    const arc = (cx, cz, a0, a1) => { for (let k = 1; k <= 8; k++) { const t = a0 + (a1 - a0) * k / 8; path.push([cx + r * Math.cos(t), cz + r * Math.sin(t), Math.cos(t), Math.sin(t)]); } };
+    arc(-hw + r, -d + r, -Math.PI / 2, -Math.PI);
+    path.push([-hw, d - r, -1, 0]);
+    arc(-hw + r, d - r, Math.PI, Math.PI / 2);
+    path.push([hw - r, d, 0, 1]);
+    arc(hw - r, d - r, Math.PI / 2, 0);
+    path.push([hw, -d + r, 1, 0]);
+    arc(hw - r, -d + r, 0, -Math.PI / 2);
+    path.push([gap, -d, 0, -1]);
+    const len = [0];
+    for (let k = 1; k < path.length; k++) len.push(len[k - 1] + Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]));
+    const total = len.at(-1);
+    for (let i = 0, k = 1; i <= NU; i++) {
+      const s = total * i / NU;
+      while (k < path.length - 1 && len[k] < s) k++;
+      const p = path[k - 1], q = path[k], f = (s - len[k - 1]) / (len[k] - len[k - 1] || 1);
+      const at = n => p[n] + (q[n] - p[n]) * f;
+      const side = 1 - .75 * Math.abs(at(2));            // sottile sotto le braccia
+      const t = .2 + puff(v) * side * smooth(Math.min(s, total - s) / 3);
+      pos.push(at(0) + at(2) * t, v, at(1) + at(3) * t);
     }
-    blob([[-half(a) + .5, a], [half(a) - .5, a], [half(b) - .5, b], [-half(b) + .5, b]], z + 10.5, .5, 2.4); // schiena
   }
-  for (const s of [-1, 1]) blob([[s * 7, -.5], [s * 15, 0], [s * 16, 2], [s * 7, 2]], z - 10.5, 21, 1.8); // spalle e colletto
+  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+    const a = j * (NU + 1) + i, b = a + NU + 1;
+    idx.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  const shell = new THREE.BufferGeometry();
+  shell.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  shell.setIndex(idx);
+  shell.computeVertexNormals();
+  add(shell, red);
+  // collo imbottito: scende dalle spalle sul davanti, più alto dietro
+  const ends = [[-7.5, 4.5, -10.8], [7.5, 4.5, -10.8]];
+  const curve = new THREE.CatmullRomCurve3([ends[0], [-11, .5, -8], [-13, -.5, 2], [-9, -1, 11], [0, -1.5, 12.5], [9, -1, 11], [13, -.5, 2], [11, .5, -8], ends[1]].map(p => new THREE.Vector3(...p)));
+  add(new THREE.TubeGeometry(curve, 80, 2.7, 20), red);
+  for (const e of ends) add(new THREE.SphereGeometry(2.7, 20, 14).translate(...e), red);
+  for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(.7, 4, 4, 10).rotateZ(s * 1.15).translate(s * 11, 25.5, -12.3), black); // tasche
   return out;
 }
 
@@ -184,10 +210,39 @@ const art = {
   freccia: g => { g.fillStyle='#999'; g.fillRect(0,0,256,256); g.fillStyle='#f90'; g.fillRect(30,80,196,96); },
   fiancata: g => { g.fillStyle='#8d9096'; g.fillRect(0,0,512,160); g.fillStyle='#1b1b1b'; g.fillRect(0,62,512,42); g.fillStyle='#c9ccd1'; g.fillRect(0,54,512,6); },
   crono: g => { g.fillStyle='#181818'; g.fillRect(0,0,512,224); g.font='bold 44px monospace'; [['#f43','OCT 26 1985'],['#4e6','NOV 05 1955'],['#fb2','DEC 26 2026']].forEach(([c,t],i)=>{g.fillStyle=c; g.fillText(t,108,58+i*70);}); },
-  dmc: g => { g.fillStyle='#161616'; g.fillRect(0,0,512,176); g.strokeStyle='#ccc'; g.lineWidth=6; g.strokeRect(10,10,492,156); g.fillStyle='#ddd'; g.font='italic bold 96px sans-serif'; g.textAlign='center'; g.fillText('DMC',256,122); },
+  dmc: g => {                                        // griglia a lamelle con logo
+    g.fillStyle = '#101113'; g.fillRect(0, 0, 600, 200);
+    for (let y = 22; y < 190; y += 26) { g.fillStyle = '#6d7278'; g.fillRect(14, y, 572, 7); g.fillStyle = '#2c2f33'; g.fillRect(14, y + 7, 572, 4); }
+    g.fillStyle = '#101113'; g.fillRect(190, 62, 220, 78);
+    g.lineCap = 'butt';
+    const w = (path) => { g.strokeStyle = '#fff'; g.lineWidth = 16; g.lineJoin = 'round'; g.beginPath(); path(); g.stroke(); };
+    w(() => { g.moveTo(204, 80); g.lineTo(256, 80); g.lineTo(256, 122); g.lineTo(226, 122); g.quadraticCurveTo(204, 122, 212, 100); }); // D rovesciata
+    w(() => { g.moveTo(276, 130); g.lineTo(276, 88); g.quadraticCurveTo(278, 80, 290, 80); g.lineTo(322, 80); g.quadraticCurveTo(334, 80, 334, 92); g.lineTo(334, 130); g.moveTo(305, 84); g.lineTo(305, 130); });
+    w(() => { g.moveTo(404, 80); g.lineTo(368, 80); g.quadraticCurveTo(354, 80, 354, 101); g.quadraticCurveTo(354, 122, 368, 122); g.lineTo(404, 122); });
+  },
+  faro: g => {                                       // lente rigata in cornice nera
+    g.fillStyle = '#121315'; g.fillRect(0, 0, 256, 256);
+    const s = g.createLinearGradient(0, 30, 0, 226); s.addColorStop(0, '#ffffff'); s.addColorStop(.6, '#dfe4e8'); s.addColorStop(1, '#aab1b8');
+    g.fillStyle = s; g.fillRect(30, 30, 196, 196);
+    g.fillStyle = '#7b838b';
+    for (let x = 46; x < 214; x += 22) { g.fillRect(x, 44, 7, 108); g.fillRect(x, 170, 7, 44); }
+    g.fillRect(36, 158, 184, 6);
+    g.strokeStyle = '#8d949b'; g.lineWidth = 8; g.strokeRect(30, 30, 196, 196);
+  },
+  paraurti: g => {                                   // pannello argento puntinato (il bordo resta azzurro trasparente)
+    const s = g.createLinearGradient(0, 24, 0, 232); s.addColorStop(0, '#f2f4f6'); s.addColorStop(.5, '#c6ccd2'); s.addColorStop(1, '#e4e8eb');
+    g.fillStyle = s; g.fillRect(14, 26, 484, 204);
+    g.fillStyle = '#555c64';
+    for (let y = 52, r = 0; y < 214; y += 22, r++) for (let x = 44 + (r % 2) * 13; x < 474; x += 26) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+    g.strokeStyle = '#4b5259'; g.lineWidth = 6; g.strokeRect(14, 26, 484, 204);
+    for (const [x, y] of [[74, 56], [438, 56], [120, 200], [392, 200]]) {
+      g.fillStyle = '#dfe3e6'; g.beginPath(); g.arc(x, y, 25, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#17191c'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill();
+    }
+  },
   targa: g => { g.fillStyle='#fff'; g.fillRect(0,0,512,200); g.textAlign='center'; g.fillStyle='#d33'; g.font='italic bold 52px sans-serif'; g.fillText('California',256,60); g.fillStyle='#124a9a'; g.font='bold 88px sans-serif'; g.fillText('OUTATIME',256,162); },
 };
-const sizes = {coda:[256,64], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[512,176], targa:[512,200], 'faccia-marty':[480,400], 'faccia-doc':[480,400], 'torso-marty':[512,412], 'torso-doc':[512,412]};
+const sizes = {coda:[256,64], pannello:[256,256], fiancata:[512,160], crono:[512,224], dmc:[600,200], faro:[256,256], paraurti:[512,256], targa:[512,200], 'faccia-marty':[480,400], 'faccia-doc':[480,400], 'torso-marty':[512,412], 'torso-doc':[512,412]};
 for (const d of await (await fetch('./decals.json')).json()) {
   const cv = document.createElement('canvas');
   [cv.width, cv.height] = sizes[d.kind] || [256,256];
@@ -252,17 +307,18 @@ $('prev').onclick = () => { stop(); show(shown - 1); };
 $('s').oninput = e => { stop(); show(+e.target.value); };
 show(0);
 // Vista di verifica: stessa angolazione dei disegni del manuale (proiezione ortografica)
-function manual(n) {
+function manual(n, view) { // view: dove punta la coda nel disegno (UR, DR, DL, UL)
   renderer.setAnimationLoop(null);
   $('ui').style.display = 'none';
   show(parts.filter(p => typeof nums[p.userData.buildingStep] === 'number' && nums[p.userData.buildingStep] <= n).length);
-  scene.background.set(0xe3e3e3);
+  scene.background = new THREE.Color(0xe3e3e3);
   scene.updateMatrixWorld(true);
   const box = new THREE.Box3();
   parts.forEach(p => p.visible && box.expandByObject(p));
   const c = box.getCenter(new THREE.Vector3());
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
-  const dir = n < 9 ? [0.654, 0.602, 0.458] : [-0.458, 0.602, 0.654]; // il manuale ruota il modello al passo 9
+  const dirs = {UR: [-0.458, 0.602, 0.654], DR: [0.654, 0.602, 0.458], DL: [0.458, 0.602, -0.654], UL: [-0.654, 0.602, -0.458]};
+  const dir = dirs[view || (n < 9 ? 'DR' : 'UR')];
   cam.position.set(...dir).multiplyScalar(1500).add(c);
   cam.lookAt(c);
   const r = box.getSize(new THREE.Vector3()).length() * .5, a = innerWidth / innerHeight;
@@ -286,7 +342,7 @@ function figures() {
   camera.position.set(c.x, c.y + 40, c.z + Math.max(w, 120) * 1.6);
   controls.update();
 }
-window.viewer = {look: (p, t) => { camera.position.set(...p); controls.target.set(...t); controls.update(); }, figures, manual, show, total: parts.length, view: (x,y,z) => { camera.position.set(x,y,z); controls.update(); }};
+window.viewer = {where: i => new THREE.Box3().setFromObject(parts[i]).getCenter(new THREE.Vector3()).toArray(), look: (p, t) => { camera.position.set(...p); controls.target.set(...t); controls.update(); }, figures, manual, show, total: parts.length, view: (x,y,z) => { camera.position.set(x,y,z); controls.update(); }};
 
 renderer.setAnimationLoop(() => {
   if (shown && drop < 1) {

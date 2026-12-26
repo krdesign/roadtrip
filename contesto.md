@@ -18,3 +18,4 @@
 - Aperto: passi dopo il 27 non ancora confrontati uno per uno; 401 pezzi, con vari riempitivi.
 - Personaggi: stampe ridisegnate in alta risoluzione (aderenti al busto, niente più ritagli dal manuale); gilet 3D imbottito per Marty su busto blu.
 - Interfaccia in stile glassmorphism (pannello sfocato, sfondo sfumato).
+- Gilet di Marty rimodellato (guscio trapuntato, collo, tasche; era 10 unità fuori posto). Muso rifatto sulla foto di copertina: fari a doppia lente, griglia DMC a lamelle, paraurti argento su azzurro trasparente. Segnalazione utente chiusa.

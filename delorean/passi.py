@@ -160,10 +160,10 @@ for_front = []
 step(*[x for s in both for x in (S("11211", LG, -356, -36, 70*s, rz=-90, ry=90), S("3069b", WHITE, -368, -36, 70*s, rz=-90),
      S("87087", LG, -344, -36, 70*s, ry=90), P("3023b", LG, -350, -56, 70*s, 90), S("54200", LG, -350, -64, 70*s, ry=90))], n=94)
 step(P("3666", DG, -372, -16, 0, 90), S("26604", B, -362, -28, 0, ry=90), n=95)
-step(*[S("63864", SAND, -381, -14, 32*s, rx=90, ry=90) for s in both], n=96)
-step(*[x for s in both for x in (S("60592", DG, -366, -38, 40*s, ry=90), S("60608" if False else "3070b", LG, -378, -38, 40*s, ry=90, rz=-90))], n=97)
+step(*[S("3069b", 43, -381, -16, z*s, rx=90, ry=90) for s in both for z in (20, 60)], n=96)
+step(*[x for s in both for x in (S("60592", DG, -366, -38, 40*s, ry=90), S("3070b", LG, -374, -38, 40*s, ry=90, rz=-90))], n=97)
 step(*[S("54200", DG, -368, -38, 68*s, ry=180 if s > 0 else 0) for s in both], n=98)
-step(*[S("11477", SAND, -372, -12, 68*s, ry=90+28*s) for s in both], n=99)
+step(*[S("11477", 43, -372, -12, 80*s, ry=90+28*s) for s in both], n=99)
 step(S("63864", B, -381, -36, 0, rx=90, ry=90), n=100)
 step(*[S("3069b", B, -376, -38, 52*s, rx=90, ry=90) for s in both],
      *[S("3070b", WHITE, -381, -38, z*s, rz=-90) for s in both for z in (42, 62)], n=101)
@@ -240,7 +240,9 @@ def decals():
     add(74, part("69729"), "fiancata", [0,0,-1], 116, 30)
     add(74, part("3068b"), "fiancata", [0,0,-1], 36, 30)
     add(73, part("3069b"), "crono", [0,-1,0], 38, 18)                             # adesivo 5
-    add(100, part("63864", BLACK), "dmc", [-1,0,0], 52, 18)                    # adesivo 1
+    add(100, part("63864", BLACK), "dmc", [-1,0,0], 59, 20)                    # adesivo 1
+    add(101, part("3070b", WHITE), "faro", [-1,0,0], 20, 20)
+    add(96, part("3069b", 43), "paraurti", [-1,0,0], 39, 19)
     add(115, part("63864"), "targa", [1,0,0], 56, 22)
     add("Minifigure", part("3626c"), "faccia-marty" if False else "faccia", [0,0,-1], 24, 20, 1)
     add("Minifigure", part("973", BLUE), "torso-marty", [0,0,-1], 39, 31, 2)
