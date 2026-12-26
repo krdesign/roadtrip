@@ -12,3 +12,4 @@
 - Aggiunta vista di verifica `viewer.manual(passo)` (angolazione del manuale); revisione passi 1-30 iniziata, posizioni non ancora corrette.
 - Corretti pezzi ruotati (passaruota, spigoli cofano, strisce luminose, sedili); aggiunti Velocità e Zoom ×1/×2/×4.
 - Rifatte turbine posteriori (passi 61-62), chiusi i fianchi (con alcuni pannelli aggiunti), tetto grigio. 375 pezzi: più dell'originale per via di riempitivi e sostituzioni.
+- Controlli di velocità ×1/×2/×4/×10 a pulsanti; inquadratura corretta in verticale (telefono).
