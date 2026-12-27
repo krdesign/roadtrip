@@ -101,11 +101,11 @@ export function createShifter(M, onEngage = () => {}) {
     .map((p) => new THREE.Vector2(...p));
   add(new THREE.LatheGeometry(profile, 24), M.leather, 0, 0.212, 0, lever);                                   // cuffia a soffietto
   add(new THREE.TorusGeometry(0.016, 0.002, 8, 32), M.orange, 0, 0.214, 0, lever).rotation.x = Math.PI / 2; // cucitura
-  add(new THREE.CylinderGeometry(0.0062, 0.0062, 0.2, 16), M.chrome, 0, 0.24, 0, lever);
-  add(new THREE.CylinderGeometry(0.017, 0.012, 0.018, 24), M.alu, 0, 0.329, 0, lever);
+  add(new THREE.CylinderGeometry(0.0062, 0.0062, 0.13, 16), M.chrome, 0, 0.215, 0, lever);
+  add(new THREE.CylinderGeometry(0.017, 0.012, 0.018, 24), M.alu, 0, 0.269, 0, lever);
 
   const knob = new THREE.Group();
-  knob.position.y = 0.36;
+  knob.position.y = 0.3;
   knob.rotation.z = 0.55;            // quadrante inclinato verso il pilota
   lever.add(knob);
   const body = [[0.001, -0.028], [0.022, -0.026], [0.036, -0.012], [0.042, 0.006], [0.041, 0.02], [0.034, 0.028], [0.001, 0.03]]

@@ -39,3 +39,4 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Suoni reali (domanda aperta): quelli del film sono di Universal; fonti suggerite: Sonniss "(1981) DeLorean", Freesound. In attesa di eventuali file da integrare al posto del suono sintetizzato.
 - Salto nel tempo: fulmini, scie di fuoco, scintille e bagliore da 76 mph, in cockpit ed esterno (`src/jumpfx.js`).
 - Interni rifiniti (impunture, trapunta, carbonio, bocchette, paratia) e sedili sportivi (`src/seats.js`, `src/trim.js`); vista "Interni" a tetto scoperchiato.
+- Leva del cambio abbassata e accorciata rispetto al volante.

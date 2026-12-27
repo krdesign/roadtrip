@@ -101,7 +101,7 @@ export function createModel(dashTexture, timeUnit, onEngage) {
   const tunnel = mesh(box(1.3, 0.18, 0.22, 0.06), M.leather, -0.2, 0.41, 0);
   interior.add(tunnel);
   const shifter = createShifter(M, onEngage);
-  shifter.group.position.set(0.17, 0.585, -0.03);
+  shifter.group.position.set(0.17, 0.545, -0.015);
   interior.add(shifter.group);
 
   // plancia e strumentazione (il pilota siede a sinistra, z negativo = sinistra guardando +X)
