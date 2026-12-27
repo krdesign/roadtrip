@@ -13,8 +13,8 @@ export const WORLDS = [
   },
   {
     name: 'PIAZZA · 1955',
-    sky: { low: C(0xd8784a, 0.55), high: C(0x2b4a86, 0.55), glow: C(0xffb050, 0.55), glow2: C(0xff6a80, 0.22) },
-    fog: C(0x9a5f50, 0.55), density: 0.012, sun: C(0xffb070), sunI: 3.2, hemi: C(0xffd9b0), hemiI: 1.3,
+    sky: { low: C(0x0b1636), high: C(0x02040e), glow: C(0xffa84a, 0.16), glow2: C(0x4a6ad0, 0.2) },
+    fog: C(0x0a1024), density: 0.015, sun: C(0xb8ccff), sunI: 1.7, hemi: C(0x7f98d8), hemiI: 0.8,
   },
   {
     name: 'METROPOLI · 2055',

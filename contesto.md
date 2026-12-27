@@ -34,3 +34,4 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Carrozzeria rifatta: DMC-12 futuristica con superfici arrotondate (`src/body.js`). Vista "Pezzi", meccanica interna e contatore pezzi rimossi (richiesta: niente effetto Lego).
 - Porte ad ali di gabbiano apribili col tasto "Porte" (si chiudono se si accelera). Rimosso il vecchio telaio che sporgeva dal vetro; vetri più scuri.
 - Render statici isometrici: `delorean/renders/` (normale e con flash), generati da `delorean/still.html` (`?flash`).
+- Tutte le ambientazioni sono in notturna (richiesta: sempre di notte, anche 1955).
