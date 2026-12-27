@@ -41,3 +41,4 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Interni rifiniti (impunture, trapunta, carbonio, bocchette, paratia) e sedili sportivi (`src/seats.js`, `src/trim.js`); vista "Interni" a tetto scoperchiato.
 - Leva del cambio abbassata e accorciata rispetto al volante.
 - Tolto il piano di lamiera sopra l'abitacolo; sedili avanti (x -0,36), cambio più lontano dal volante.
+- Piantone dello sterzo fino alla paratia (soffietto, flangia, leve); pedali con braccio, basi sotto i sedili, moquette. Il motore DeLorean è posteriore: lo sterzo va verso l'anteriore.

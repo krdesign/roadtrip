@@ -91,6 +91,10 @@ export function createModel(dashTexture, timeUnit, onEngage) {
   }
 
   // ───── interni + cruscotto Figma ─────
+  mesh(box(0.05, 0.42, 1.58, 0.012), M.dark, 0.655, 0.5, 0, interior);     // paratia: regge pedali e piantone
+  const carpet = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.95, envMapIntensity: 0.25 });
+  mesh(box(1.82, 0.05, 1.56, 0.012), carpet, -0.24, 0.285, 0, interior);
+  for (const z of [0.4, -0.4]) for (const dz of [0.14, -0.14]) mesh(box(0.42, 0.05, 0.05, 0.008), M.dark, -0.36, 0.33, z + dz, interior);
   const floor = mesh(box(1.9, 0.04, 1.5), M.leather, -0.15, 0.3, 0, interior);
   floor.castShadow = false;
   for (const z of [0.4, -0.4]) {
@@ -112,6 +116,7 @@ export function createModel(dashTexture, timeUnit, onEngage) {
   for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++)
     mesh(box(0.01, 0.006, 0.16, 0.002), M.chrome, 0.445, 0.68 + j * 0.022, 0.2 + i * 0.4, cockpit);
   mesh(box(0.012, 0.008, 1.5, 0.003), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.8, 0.15) }), 0.447, 0.76, 0, cockpit);
+  mesh(box(0.1, 0.34, 1.5, 0.04), M.leather, 0.58, 0.48, 0, cockpit);   // fascia bassa: il piantone entra qui
   interior.add(cockpit);
 
   const cluster = new THREE.Group();
@@ -150,12 +155,22 @@ export function createModel(dashTexture, timeUnit, onEngage) {
   sw.scale.set(1, 0.86, 0.86);   // proporzioni rispetto al quadro (0,35 m contro 0,84)
   // piantone
   mesh(cyl(0.03, 0.06, 20), M.alu, 0.035, 0, 0, wheelPivot).rotation.z = Math.PI / 2;
-  mesh(cyl(0.022, 0.24, 14), M.dark, 0.15, 0, 0, wheelPivot).rotation.z = Math.PI / 2;
+  // piantone fino alla plancia: albero, guaina, soffietto e flangia sulla paratia
+  const along = (geo, mat, x) => { mesh(geo, mat, x, 0, 0, wheelPivot).rotation.z = Math.PI / 2; };
+  along(cyl(0.022, 0.2, 14), M.chrome, 0.15);
+  along(cyl(0.038, 0.2, 24), M.dark, 0.31);
+  for (let i = 0; i < 4; i++) along(cyl(0.05 - (i % 2) * 0.008, 0.012, 24), M.leather, 0.392 + i * 0.012);
+  along(cyl(0.068, 0.016, 32), M.alu, 0.442);
+  along(cyl(0.03, 0.12, 16), M.dark, 0.5);
+  // leve sul piantone (frecce e tergicristalli)
+  for (const z of [1, -1]) mesh(tube([[0.24, 0, z * 0.035], [0.22, 0.012, z * 0.11], [0.2, 0.02, z * 0.14]], 0.009, 12), M.dark, 0, 0, 0, wheelPivot);
   interior.add(wheelPivot);
 
   const pedals = [];
   for (let i = 0; i < 3; i++) {
     const p = mesh(box(0.02, 0.11, 0.06), M.alu, 0.5, 0.4, DZ - 0.1 + i * 0.1);
+    mesh(tube([[0.008, 0.02, 0], [0.075, 0.09, 0], [0.13, 0.12, 0]], 0.012, 12), M.iron, 0, 0, 0, p);
+    mesh(box(0.05, 0.05, 0.04, 0.008), M.dark, 0.135, 0.12, 0, p);
     interior.add(p);
     pedals.push(p);
   }
