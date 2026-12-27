@@ -163,6 +163,7 @@ export function createBody(M, tailMat) {
     g.add(pivot);
     return { pivot, inner, s };
   });
+  const open = new THREE.MeshBasicMaterial({ visible: false });   // vano abitacolo: niente lamiera
   const lining = new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.7, side: THREE.BackSide });
   const trim = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.75, 0.1) });
   const hang = (geo, mat, parent) => {
@@ -174,11 +175,11 @@ export function createBody(M, tailMat) {
 
   // scocca: acciaio spazzolato, gonne scure, plancia interna nera
   const lower = loft(lowerSection, X0, X1, 260, 36,
-    (x, u) => (u < 0.3 ? 1 : x > -0.95 && x < 0.8 && u > 0.82 ? 1 : 0),
-    [M.steel, M.dark], [[X0, M.dark, -1], [X1, M.dark, 1]],
+    (x, u) => (u < 0.3 ? 1 : x > -0.95 && x < 0.8 && u > 0.82 ? 2 : 0),
+    [M.steel, M.dark, open], [[X0, M.dark, -1], [X1, M.dark, 1]],
     (x, u) => x > -0.67 && x < 0.61 && u > 0.3 && u < 0.83);
   g.add(lower);
-  hang(lower.userData.geo, lining, g);
+  hang(lower.userData.geo, [lining, lining, open], g);
   // vetri, tetto, montanti
   const cab = loft(cabinSection, C0, C1, 200, 30, (x, u) => {
     if (x < -0.8) return u < (x < -1.3 ? 0.34 : 0.6) && x < -0.82 ? 1 : u < 0.62 ? 1 : 0;   // montante C e lunotto
@@ -189,8 +190,8 @@ export function createBody(M, tailMat) {
   g.add(cab);
   doors.forEach(({ inner, s }, i) => {
     const low = lower.userData.doorGeos[i];
-    hang(low, [M.steel, M.dark], inner);
-    hang(low, lining, inner);                                  // pannello interno
+    hang(low, [M.steel, M.dark, open], inner);
+    hang(low, [lining, lining, open], inner);                                  // pannello interno
     hang(cab.userData.doorGeos[i], [M.glass, M.steel, M.dark], inner);
     // filo luminoso sul bordo interno, si vede a porta aperta
     line(along(lowerSection, -0.62, 0.56, () => 0.36, -0.012, s, 20), 0.006, trim, inner);

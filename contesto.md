@@ -40,3 +40,4 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Salto nel tempo: fulmini, scie di fuoco, scintille e bagliore da 76 mph, in cockpit ed esterno (`src/jumpfx.js`).
 - Interni rifiniti (impunture, trapunta, carbonio, bocchette, paratia) e sedili sportivi (`src/seats.js`, `src/trim.js`); vista "Interni" a tetto scoperchiato.
 - Leva del cambio abbassata e accorciata rispetto al volante.
+- Tolto il piano di lamiera sopra l'abitacolo; sedili avanti (x -0,36), cambio più lontano dal volante.

@@ -95,13 +95,13 @@ export function createModel(dashTexture, timeUnit, onEngage) {
   floor.castShadow = false;
   for (const z of [0.4, -0.4]) {
     const seat = createSeat(M);
-    seat.position.set(-0.55, 0.44, z);
+    seat.position.set(-0.36, 0.44, z);
     interior.add(seat);
   }
   const tunnel = mesh(box(1.3, 0.18, 0.22, 0.06), M.leather, -0.2, 0.41, 0);
   interior.add(tunnel);
   const shifter = createShifter(M, onEngage);
-  shifter.group.position.set(0.17, 0.545, -0.015);
+  shifter.group.position.set(0.2, 0.545, 0.07);
   interior.add(shifter.group);
 
   // plancia e strumentazione (il pilota siede a sinistra, z negativo = sinistra guardando +X)
@@ -165,7 +165,9 @@ export function createModel(dashTexture, timeUnit, onEngage) {
   interior.add(cabinShell);
   const spare = [floor, cockpit, tunnel];
   function setCockpit(on, portrait, roofless) {
-    shifter.group.position.z = portrait ? -0.07 : -0.03;   // sullo schermo stretto resta in vista
+    // al volante sul telefono va più avanti e meno di lato, per restare in vista
+    const tight = portrait && !roofless;
+    shifter.group.position.set(tight ? 0.3 : 0.2, 0.545, tight ? -0.035 : 0.07);
     for (const o of cabinShell.userData.roof) o.visible = !portrait && !roofless;
 
     cabinShell.visible = on;
