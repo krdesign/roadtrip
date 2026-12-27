@@ -1,0 +1,26 @@
+# Contesto
+
+## Richieste (in ordine)
+1. Disegnare il cruscotto Figma (file `RTwVGMARJrVtam6ZEJEusH`, nodo `dashboard 6 cover` 21:599 / 41:918) su una DeLorean 3D moderna; accelerazione al tap, realistica, con tutti i pezzi visibili; shader, WebGL, luci, ombre, profondità.
+2. Contatori temporali nel cruscotto centrale (riferimento: foto dell'auto del film).
+3. Ambientazione come nel film: partenza nel parcheggio, a 88 MHP l'auto sparisce e riappare in altre due epoche.
+4. Contatori nello stesso stile futuristico del cruscotto.
+5. Poi: riportare i contatori anche su Figma.
+6. Provare la versione interattiva appena pronta.
+
+## Preferenze
+Spiegazioni brevi. Tenere aggiornato questo file.
+
+## Dove sta il codice
+`delorean/` (three.js da CDN, nessuna build): `index.html`, `src/main.js` (scena, post, salto), `car.js` (auto), `dash.js` (quadro Figma), `timecircuits.js` (contatori), `worlds.js` (3 epoche), `physics.js`, `audio.js`, `assets/` (esportati da Figma).
+
+Avvio locale: `cd delorean && python3 -m http.server`.
+
+## Scelte
+- Scenografie e insegne originali, ispirate al film (es. "Pini Gemelli").
+- Cicli: 1985 → 1955 → 2055 → 1985.
+- Branch: `claude/laughing-fermi-8sbwmu`.
+
+## Stato
+- Artefatto (privato): https://claude.ai/artifact/VHzhRqh6xwVPDGrMaSJ8gx (file: `index.html` + `src/*`; le immagini stanno in `src/assets.js`).
+- Figma: componente `time-circuits` nella pagina "Project Delorean". SF Pro non è caricabile da plugin (licenza Apple non accettata): usati Roboto Condensed / Encode Sans Expanded.
