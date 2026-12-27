@@ -4,20 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rompi l'uovo</title>
-<meta name="claude:search" content="Rompi l'uovo: simulazione 3D realistica in Three.js. Si trascina un uovo, lo si batte sul bordo di una padella antiaderente e albume e tuorlo colano dentro e cuociono. Fisica, riflessi e suoni.">
+<meta name="claude:search" content="Rompi l'uovo: simulazione 3D realistica in Three.js. Si trascina un uovo, lo si rompe sul bordo di una padella, cuoce e si fa saltare muovendo il telefono. Fisica, riflessi e suoni.">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#cfc8bd;font-family:system-ui,sans-serif}
   canvas{display:block;touch-action:none;cursor:grab}
   canvas:active{cursor:grabbing}
   #hint{position:fixed;top:16px;width:100%;text-align:center;font-size:15px;color:#3a332b;pointer-events:none}
-  #bar{position:fixed;bottom:18px;width:100%;display:flex;gap:10px;justify-content:center}
+  #msg{position:fixed;top:42px;width:100%;text-align:center;font-size:14px;color:#8a2d12;pointer-events:none}
+  #bar{position:fixed;bottom:18px;width:100%;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
   button{font:14px system-ui,sans-serif;color:#f4f1ec;background:#2b2825e6;border:0;border-radius:8px;padding:10px 16px;cursor:pointer}
   #err{position:fixed;inset:40% 10% auto;text-align:center}
 </style>
 </head>
 <body>
 <div id="hint">Prendi l'uovo e battilo sul bordo della padella</div>
-<div id="bar"><button id="drop">Rompi sul bordo</button><button id="new">Nuovo uovo</button><button id="mute">Audio: sì</button></div>
+<div id="msg"></div>
+<div id="bar"><button id="drop">Rompi sul bordo</button><button id="toss">Salta</button><button id="motion">Attiva movimento</button><button id="new">Nuovo uovo</button><button id="mute">Audio: sì</button></div>
 <div id="err"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -39,12 +41,13 @@ document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#cfc8bd');
 scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer),.04).texture;
-const camera=new THREE.PerspectiveCamera(36,1,.1,100), look=new V(0,1.1,0);
+const camera=new THREE.PerspectiveCamera(36,1,.1,100), look=new V(0,1.1,0), home=new V(), focus=new V();
+let close=0;
 function resize(){
   renderer.setSize(innerWidth,innerHeight);
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   const d=Math.max(1,1.3/camera.aspect);
-  camera.position.set(0,9.6*d,9.4*d);camera.lookAt(look);
+  home.set(0,9.6*d,9.4*d);camera.position.copy(home);camera.lookAt(look);
 }
 addEventListener('resize',resize);resize();
 const sun=new THREE.DirectionalLight('#fff1dc',2);
@@ -74,7 +77,7 @@ const wood=canvasTex(1024,1024,(x,w,h)=>{
     x.fillStyle='rgba(30,15,5,.6)';x.fillRect(0,i*h/6,w,2);
   }
 });
-mesh(new THREE.BoxGeometry(18,.5,11),std({map:wood,roughness:.55})).position.y=-.25;
+mesh(new THREE.BoxGeometry(18,.5,18),std({map:wood,roughness:.55})).position.y=-.25;
 const tiles=canvasTex(256,128,x=>{x.fillStyle='#b9b3a8';x.fillRect(0,0,256,128);x.fillStyle='#e9e6df';x.fillRect(3,3,250,122);});
 tiles.wrapS=tiles.wrapT=THREE.RepeatWrapping;tiles.repeat.set(24,24);
 mesh(new THREE.PlaneGeometry(50,26),std({map:tiles,roughness:.2})).position.set(0,6,-5.5);
@@ -98,11 +101,12 @@ for(let i=0;i<40;i++){
 const steel=std({color:'#c4c8ce',metalness:1,roughness:.2,side:THREE.DoubleSide});
 const nonstick=std({color:'#232325',metalness:.35,roughness:.42,side:THREE.DoubleSide});
 const P=(x,y)=>new THREE.Vector2(x,y);
-mesh(new THREE.LatheGeometry([P(0,.29),P(RB-.08,.29),P(RB+.06,.34),P(R+WALL,RIM)],96),steel);
-mesh(new THREE.LatheGeometry([P(R,RIM),P(RB+.06,FLOOR+.12),P(RB-.1,FLOOR),P(0,FLOOR)],96),nonstick);
-const rim=mesh(new THREE.TorusGeometry(R+WALL/2,.05,12,96),steel);
+const pan=new THREE.Group();scene.add(pan);
+mesh(new THREE.LatheGeometry([P(0,.29),P(RB-.08,.29),P(RB+.06,.34),P(R+WALL,RIM)],96),steel,pan);
+mesh(new THREE.LatheGeometry([P(R,RIM),P(RB+.06,FLOOR+.12),P(RB-.1,FLOOR),P(0,FLOOR)],96),nonstick,pan);
+const rim=mesh(new THREE.TorusGeometry(R+WALL/2,.05,12,96),steel,pan);
 rim.rotation.x=Math.PI/2;rim.position.y=RIM;
-const handle=new THREE.Group();scene.add(handle);handle.rotation.y=-.75;   // verso chi guarda, a destra
+const handle=new THREE.Group();pan.add(handle);handle.rotation.y=-.75;   // verso chi guarda, a destra
 const neck=mesh(new THREE.CylinderGeometry(.09,.11,.7,16),steel,handle);
 neck.position.set(R+.35,.98,0);neck.rotation.z=-Math.PI/2+.22;
 const grip=mesh(new THREE.CapsuleGeometry(.15,1.7,8,20),std({color:'#161616',roughness:.45}),handle);
@@ -169,13 +173,99 @@ const eggMesh=mesh(eggShape(new THREE.SphereGeometry(ER,64,48)),shellOut,egg.g);
 
 // ---------- albume (metaball) + tuorlo ----------
 const SC=3.2, CY=1.4;
-const rawColor=new THREE.Color('#e9e2b0'), cookedColor=new THREE.Color('#f6f4ec');
-const whiteMat=new THREE.MeshPhysicalMaterial({transparent:true,roughness:.05,clearcoat:1,clearcoatRoughness:.05});
-const white=new MarchingCubes(72,whiteMat,false,false,90000);
-white.position.set(0,CY,0);white.scale.setScalar(SC);white.frustumCulled=false;white.receiveShadow=true;scene.add(white);
-const yolkMat=new THREE.MeshPhysicalMaterial({color:'#e77600',roughness:.18,clearcoat:1,clearcoatRoughness:.08,emissive:'#3a1500'});
-const yolkGeo=new THREE.SphereGeometry(YR,48,32);
-let drops=[], yolk=null, shells=[], cooked=0, dirty=true;
+// gocce in volo: metaball; gocce posate: superficie continua (heightfield)
+const whiteMat=new THREE.MeshPhysicalMaterial({color:'#e9e4bd',transparent:true,opacity:.45,roughness:.03,clearcoat:1,clearcoatRoughness:.03});
+const white=new MarchingCubes(48,whiteMat,false,false,30000);
+white.position.set(0,CY,0);white.scale.setScalar(SC);white.frustumCulled=false;scene.add(white);
+
+const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);};
+function noise2(x,y){
+  const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+  const a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+}
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const NG=170, SPAN=4.6, CELL=SPAN/(NG-1);
+const sheetGeo=new THREE.PlaneGeometry(SPAN,SPAN,NG-1,NG-1);sheetGeo.rotateX(-Math.PI/2);
+sheetGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(NG*NG*4),4));
+const sheetMat=new THREE.MeshPhysicalMaterial({vertexColors:true,transparent:true,depthWrite:false,
+  roughness:.04,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:.8});
+const sheet=new THREE.Mesh(sheetGeo,sheetMat);sheet.receiveShadow=true;sheet.frustumCulled=false;sheet.visible=false;scene.add(sheet);
+const dens=new Float32Array(NG*NG), origin=new THREE.Vector2();
+let spread=.17, bubbles=[];
+const RAW=new THREE.Color('#d9d49a'), SET=new THREE.Color('#f3efe4'), BROWN=new THREE.Color('#a8631f'), col=new THREE.Color();
+
+function updateSheet(dt){
+  dens.fill(0);let n=0,sx=0,sz=0;
+  for(const d of drops)if(d.settled){n++;sx+=d.p.x;sz+=d.p.z;}
+  sheet.visible=n>4;if(!sheet.visible)return;
+  origin.set(sx/n-SPAN/2,sz/n-SPAN/2);sheet.position.set(sx/n,0,sz/n);
+  spread=Math.min(.34,spread+dt*.09*(1-cooked));      // l'albume crudo si allarga piano
+  const h2=spread*spread, k=Math.ceil(spread/CELL);
+  for(const d of drops){
+    if(!d.settled)continue;
+    const ci=Math.round((d.p.x-origin.x)/CELL), cj=Math.round((d.p.z-origin.y)/CELL);
+    for(let j=Math.max(0,cj-k);j<=Math.min(NG-1,cj+k);j++)for(let i=Math.max(0,ci-k);i<=Math.min(NG-1,ci+k);i++){
+      const dx=origin.x+i*CELL-d.p.x, dz=origin.y+j*CELL-d.p.z, q=1-(dx*dx+dz*dz)/h2;
+      if(q>0)dens[j*NG+i]+=q*q*q;
+    }
+  }
+  // bollicine che si formano e scoppiano mentre cuoce
+  if(cooked>.08&&cooked<1&&bubbles.length<28&&Math.random()<dt*22){
+    const d=drops[Math.floor(Math.random()*drops.length)];
+    bubbles.push({x:d.p.x+rnd(-.2,.2),z:d.p.z+rnd(-.2,.2),r:rnd(.03,.085),t:0,life:rnd(.4,1.6)});
+  }
+  bubbles=bubbles.filter(b=>(b.t+=dt)<b.life);
+  const pos=sheetGeo.attributes.position, c=sheetGeo.attributes.color;
+  for(let j=0;j<NG;j++)for(let i=0;i<NG;i++){
+    const id=j*NG+i, x=origin.x+i*CELL, z=origin.y+j*CELL, D=dens[id];
+    const rad=Math.hypot(x,z), base=rad<R?FLOOR:0;
+    let alpha=0,y=base-.02,cook=0,brown=0;
+    if(D>.05){
+      const lobes=(noise2(x*2.6,z*2.6)-.5)*1.5+(noise2(x*9,z*9)-.5)*.45;   // bordo irregolare
+      const E=D+lobes*Math.min(1,D);
+      alpha=smooth(.3,.55,E);
+      const ry=Math.hypot(x-yolk.p.x,z-yolk.p.z)+(noise2(x*4,z*4)-.5)*.18;
+      const thick=Math.exp(-(((ry-.34)/.24)**2));          // albume denso attorno al tuorlo
+      cook=clamp(cooked*2.3-thick*1.1-smooth(.8,4,E)*.25,0,1);
+      y=base+.012+.045*smooth(.3,2.5,E)+.085*thick*smooth(.5,1.5,E)
+        +(noise2(x*7,z*7)-.5)*(.012+.03*cook)+(noise2(x*23,z*23)-.5)*.01*cook;
+      brown=smooth(.62,1,cooked)*(1-smooth(.5,1.25,E))*smooth(.3,.75,noise2(x*11,z*11));
+      for(const b of bubbles){
+        const q=1-((x-b.x)**2+(z-b.z)**2)/(b.r*b.r);
+        if(q>0)y+=Math.sqrt(q)*b.r*.5*Math.sin(Math.PI*b.t/b.life)*(1-thick*.6);
+      }
+      col.copy(RAW).lerp(SET,cook).lerp(BROWN,brown*.9);
+      alpha*=clamp((.2+.2*thick)*(1-cook)+cook*.97+(1-smooth(0,.25,Math.abs(E-.55)))*.12,0,1);
+    }else col.copy(RAW);
+    pos.setY(id,y);c.setXYZW(id,col.r,col.g,col.b,alpha);
+  }
+  pos.needsUpdate=c.needsUpdate=true;sheetGeo.computeVertexNormals();
+  sheetMat.roughness=.04+.32*cooked;sheetMat.clearcoat=1-.65*cooked;
+}
+
+// tuorlo: cupola morbida, membrana lucida, colore non uniforme
+const yolkTex=canvasTex(512,256,(x,w,h)=>{
+  const g=x.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#e86a00');g.addColorStop(.28,'#f48400');g.addColorStop(.52,'#ffa600');g.addColorStop(1,'#ffc247');
+  x.fillStyle=g;x.fillRect(0,0,w,h);
+  for(let i=0;i<900;i++){
+    const px=rnd(0,w),py=rnd(0,h),pr=rnd(2,14),q=x.createRadialGradient(px,py,0,px,py,pr);
+    const tint=Math.random()<.5?'255,190,40':'205,80,0';
+    q.addColorStop(0,`rgba(${tint},.13)`);q.addColorStop(1,`rgba(${tint},0)`);x.fillStyle=q;x.fillRect(px-pr,py-pr,pr*2,pr*2);
+  }
+});
+const yolkMat=new THREE.MeshPhysicalMaterial({map:yolkTex,roughness:.3,clearcoat:1,clearcoatRoughness:.02,
+  emissive:'#ff8a00',emissiveMap:yolkTex,emissiveIntensity:.12,envMapIntensity:.55});
+const yolkGeo=new THREE.SphereGeometry(YR,64,48);
+{ const p=yolkGeo.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const y=p.getY(i)/YR, flare=1+.1*Math.exp(-(((y+.1)/.35)**2));
+    p.setXYZ(i,p.getX(i)*flare,p.getY(i)*(y>0?.74:.24),p.getZ(i)*flare);
+  }
+  yolkGeo.computeVertexNormals();
+}
+let drops=[], yolk=null, shells=[], cooked=0;
 
 // collisione con padella e piano; restituisce la velocità d'urto
 function collide(o,rad,bounce,friction){
@@ -205,7 +295,7 @@ function collide(o,rad,bounce,friction){
 function newEgg(){
   for(const s of shells)scene.remove(s.m);
   if(yolk)scene.remove(yolk.m);
-  shells=[];drops=[];yolk=null;cooked=0;dirty=true;
+  shells=[];drops=[];yolk=null;cooked=0;toss.air=false;toss.rx=toss.rz=0;spread=.17;bubbles=[];sheet.visible=false;
   paintShell();
   Object.assign(egg,{hp:3,alive:true,held:false,cool:.2});
   egg.p.copy(HOME);egg.v.set(0,0,0);egg.g.visible=true;egg.g.rotation.set(0,0,Math.PI/2);
@@ -232,6 +322,12 @@ function smash(){
   if(near&&c.y<RIM+.2)base.y=3;
   yolk={p:c.clone(),v:base.clone(),m:new THREE.Group(),s:0,sv:-3};
   mesh(yolkGeo,yolkMat,yolk.m);scene.add(yolk.m);
+  // calaze: i filamenti biancastri attaccati al tuorlo
+  const chMat=new THREE.MeshPhysicalMaterial({color:'#fbf6e4',transparent:true,opacity:.3,roughness:.15});
+  for(const k of[-1,1]){
+    const curve=new THREE.CatmullRomCurve3([new V(k*YR*.95,-.03,0),new V(k*(YR+.04),-.055,.03*k),new V(k*(YR+.07),-.065,-.01),new V(k*(YR+.1),-.07,.02)]);
+    mesh(new THREE.TubeGeometry(curve,24,.012,8),chMat,yolk.m).castShadow=false;
+  }
   for(let i=0;i<170;i++){
     const d=new V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(.08,.34));
     drops.push({p:c.clone().add(d),v:base.clone().add(new V(rnd(-.5,.5),rnd(-.5,.5),rnd(-.5,.5)))});
@@ -263,6 +359,65 @@ function smash(){
   }
 }
 
+// ---------- salto in padella ----------
+const panS={y:0,v:0,tilt:0}, toss={y:0,v:0,vx:0,vz:0,rx:0,rz:0,wx:0,wz:0,air:false};
+function jump(power,side=0){
+  if(panS.y>.06)return;
+  const k=clamp(power,3,10);
+  panS.v=k*.55;panS.tilt=clamp(side*.02,-.12,.12);
+  noise(.09,260,.9,2);
+  const inside=(p,h)=>Math.hypot(p.x,p.z)<R&&p.y<h;
+  if(egg.alive){if(!egg.held&&inside(egg.p,RIM+.3))egg.v.set(rnd(-.4,.4),k,rnd(-.4,.4));return;}
+  for(const q of shells)if(inside(q.p,RIM)){q.v.y=k*rnd(.8,1.1);q.w.set(rnd(-6,6),rnd(-3,3),rnd(-6,6));}
+  if(!toss.air&&yolk&&inside(yolk.p,RIM)){
+    // l'uovo salta tutto intero, restando dentro la padella
+    const cx=yolk.p.x, cz=yolk.p.z;
+    Object.assign(toss,{air:true,v:k*1.05,vx:clamp(side*.12,-.6,.6)-cx*.25+rnd(-.15,.15),vz:-cz*.25+rnd(-.2,.2),
+      wx:rnd(-.7,.7),wz:rnd(-.7,.7)});
+  }
+}
+function stepToss(dt){
+  panS.v+=(-260*panS.y-13*panS.v)*dt;panS.y=Math.max(-.04,panS.y+panS.v*dt);
+  panS.tilt*=Math.exp(-6*dt);
+  if(!toss.air){toss.y=panS.y;toss.rx*=Math.exp(-14*dt);toss.rz*=Math.exp(-14*dt);return;}
+  toss.v+=G*dt;toss.y+=toss.v*dt;
+  toss.rx=clamp(toss.rx+toss.wx*dt,-.35,.35);toss.rz=clamp(toss.rz+toss.wz*dt,-.35,.35);
+  const mx=toss.vx*dt, mz=toss.vz*dt;
+  yolk.p.x+=mx;yolk.p.z+=mz;for(const d of drops)if(d.settled){d.p.x+=mx;d.p.z+=mz;}
+  if(toss.v<0&&toss.y<=panS.y){
+    toss.air=false;toss.y=panS.y;yolk.sv-=clamp(-toss.v*.45,0,4);
+    noise(.18,700,clamp(-toss.v*.12,.2,1),1);noise(.3,3500,.35,1,.02);
+  }
+}
+
+// ---------- accelerometro ----------
+const grav=new V(0,9.8,0), lin=new V();let events=0,listening=false,perms=null;
+window.claude?.use?.('permissions').then(p=>perms=p).catch(()=>{});
+function onMotion(e){
+  const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
+  events++;
+  grav.lerp(lin.set(g.x,g.y,g.z),.08);
+  const a=e.acceleration;
+  if(a&&a.x!=null)lin.set(a.x,a.y,a.z);else lin.set(g.x,g.y,g.z).sub(grav);
+  const up=Math.abs(lin.dot(grav))/(grav.length()||1);   // scossa verticale, comunque si tenga il telefono
+  const strength=Math.max(up,lin.length()*.6);
+  if(strength>3.5)jump(2.5+strength*.55,lin.x);
+}
+const say=t=>$('msg').textContent=t;
+$('motion').onclick=async()=>{
+  audio();
+  const no='Sensore non disponibile qui: apri la pagina nel browser del telefono (Safari o Chrome).';
+  // iOS vuole la richiesta subito, dentro il tocco
+  const ios=window.DeviceMotionEvent?.requestPermission?.().catch(()=>'denied');
+  try{await perms?.request(['motion']);}catch(e){}
+  if(!window.DeviceMotionEvent||(await ios)==='denied'){say(no);return;}
+  events=0;
+  if(!listening){addEventListener('devicemotion',onMotion);listening=true;}
+  say('Scuoti il telefono verso l\'alto per far saltare l\'uovo');
+  setTimeout(()=>{if(!events)say(no);},1500);
+};
+$('toss').onclick=()=>{audio();jump(rnd(6,8),rnd(-3,3));};
+
 // ---------- input ----------
 const ray=new THREE.Raycaster(), plane=new THREE.Plane(new V(0,0,1),0), target=new V(), ndc=new THREE.Vector2();
 function aim(e){
@@ -289,7 +444,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent='Audio: '+(muted?'no':
 // ---------- fisica ----------
 const tmp=new V(), axis=new V(), dq=new THREE.Quaternion();
 function step(dt){
-  egg.cool-=dt;
+  egg.cool-=dt;stepToss(dt);
   if(egg.alive){
     if(egg.held){
       tmp.copy(target).sub(egg.p).multiplyScalar(300);
@@ -313,10 +468,16 @@ function step(dt){
     if(a>.05){dq.setFromAxisAngle(axis.copy(s.w).divideScalar(a),a*dt);s.m.quaternion.premultiply(dq);}
     s.m.position.copy(s.p);
   }
+  if(toss.air)return;
   yolk.v.y+=G*dt;yolk.p.addScaledVector(yolk.v,dt);
   const h=collide(yolk,YR*1.05,.05,.9);
   if(h>2)yolk.sv-=h*.25;
   yolk.sv+=(-140*yolk.s-7*yolk.sv)*dt;yolk.s=clamp(yolk.s+yolk.sv*dt,-.25,.25);
+  // il tuorlo resta avvolto nel suo albume
+  let cxw=0,czw=0,nw=0;for(const d of drops)if(d.settled){cxw+=d.p.x;czw+=d.p.z;nw++;}
+  if(nw>20&&yolk.p.y<FLOOR+YR*1.6){
+    const f=Math.exp(-5*dt);yolk.v.x=yolk.v.x*f+(cxw/nw+.12-yolk.p.x)*22*dt;yolk.v.z=yolk.v.z*f+(czw/nw-yolk.p.z)*22*dt;
+  }
   // fluido viscoso
   for(let i=0;i<drops.length;i++){
     const a=drops[i];
@@ -331,10 +492,10 @@ function step(dt){
   const set=1-cooked;   // cuocendo si rapprende
   for(const d of drops){
     const dx=yolk.p.x-d.p.x, dz=yolk.p.z-d.p.z, r=Math.hypot(dx,dz);
-    if(r>.95&&r<1.8){d.v.x+=dx/r*5*set*dt;d.v.z+=dz/r*5*set*dt;}
+    if(r>.75&&r<1.8){d.v.x+=dx/r*5*set*dt;d.v.z+=dz/r*5*set*dt;}
     d.v.y+=G*dt;d.v.multiplyScalar(Math.exp(-(1+cooked*14)*dt));
     d.p.addScaledVector(d.v,dt);collide(d,.06,0,.97);
-    if(d.v.lengthSq()>.02)dirty=true;
+    d.settled=d.p.y<(Math.hypot(d.p.x,d.p.z)<R?FLOOR:0)+.3;
   }
 }
 
@@ -350,23 +511,33 @@ renderer.setAnimationLoop(now=>{
   if(egg.alive)egg.g.position.copy(egg.p);
   if(yolk){
     const s=yolk.s;
-    yolk.m.position.copy(yolk.p);yolk.m.scale.set(1.08-s*.5,.78+s,1.08-s*.5);
+    yolk.m.position.copy(yolk.p);yolk.m.position.y+=toss.y-YR*.8;       // appoggiato sul fondo
+    yolk.m.scale.set(1.08-s*.5,1+s,1.08-s*.5);
   }
+  pan.position.y=panS.y;pan.rotation.z=-panS.tilt;
   const cooking=!!yolk&&Math.hypot(yolk.p.x,yolk.p.z)<R-.1&&yolk.p.y<RIM;
-  if(cooking)cooked=Math.min(1,cooked+real/14);
-  whiteMat.color.copy(rawColor).lerp(cookedColor,cooked);
-  whiteMat.opacity=.38+.62*cooked;whiteMat.roughness=.05+.45*cooked;whiteMat.clearcoat=1-.7*cooked;
-  yolkMat.roughness=.18+.2*cooked;
+  if(cooking)cooked=Math.min(1,cooked+real/22);
+  yolkMat.roughness=.3+.2*cooked;yolkMat.clearcoat=1-.45*cooked;
   if(sizzleGain)sizzleGain.gain.value=cooking&&!muted?.04+.1*Math.min(1,cooked*3):0;
 
-  if(dirty&&frame++%2===0){
-    white.reset();
+  if(yolk&&frame++%2===0){
+    white.reset();let air=0;
     for(const d of drops){
+      if(d.settled)continue;
       const x=d.p.x/(2*SC)+.5, y=(d.p.y-CY)/(2*SC)+.5, z=d.p.z/(2*SC)+.5;
-      if(x>.03&&x<.97&&y>.03&&y<.97&&z>.03&&z<.97)white.addBall(x,y,z,.05,12);
+      if(x>.03&&x<.97&&y>.03&&y<.97&&z>.03&&z<.97){white.addBall(x,y,z,.07,12);air++;}
     }
-    white.update();white.visible=drops.length>0;dirty=false;
+    white.update();white.visible=air>0;
+    updateSheet(real*2);
   }
+
+  sheet.position.y=toss.y;sheet.rotation.set(toss.rx,0,toss.rz);
+
+  // leggero primo piano sull'uovo aperto
+  const zoom=yolk&&drops.length&&drops[0].settled?1:0;
+  close+=(zoom-close)*Math.min(1,real*1.6);
+  focus.copy(look);if(yolk)focus.lerp(yolk.p,close*.85);
+  camera.position.copy(home).sub(look).multiplyScalar(1-close*.42).add(focus);camera.lookAt(focus);
   flames.forEach((f,i)=>f.scale.y=.85+Math.sin(t*17+i*2.3)*.15);
   renderer.render(scene,camera);
 });

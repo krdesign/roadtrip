@@ -1,12 +1,18 @@
 # Contesto chat
 
 ## Progetto: Rompi l'uovo (`uovo-pentola/index.html`)
-- v1 (dic 2026): gioco cartoon Three.js, uovo su pentola.
-- v2: richiesta "più gommoso, rimbalzi esagerati" (interrotta).
-- v3 (attuale): "più realistico, meno giocoso, anche visivamente". Materiali PBR, acciaio, legno, fiamma a gas, albume che cuoce; niente occhi, punti o popup.
-- v3.1: la pentola è diventata una padella antiaderente con manico.
-- Stack: file unico, Three.js 0.160 (CDN jsDelivr), fisica custom, albume a metaball, audio WebAudio.
-- Stato: in attesa di feedback.
+Artefatto: https://claude.ai/artifact/BiiMaDicJfn7Zg4LGJtfpw
+
+Cronologia richieste:
+- v1: gioco cartoon Three.js, uovo su pentola.
+- v2: "più gommoso, rimbalzi esagerati" (superata).
+- v3: "più realistico, meno giocoso, anche visivamente".
+- v4: padella al posto della pentola.
+- v5: tuorlo e albume più realistici (heightfield, calaze, cottura, bollicine).
+- v6 (attuale): l'accelerometro del telefono fa saltare la padella e l'uovo (capability `motion`). Funziona solo nel browser del telefono, non dentro l'app Claude. Pulsante "Salta" come alternativa.
+
+Stack: file unico, Three.js 0.160 (CDN jsDelivr), fisica custom, audio WebAudio.
+Stato: in attesa di prova su telefono.
 
 ## Preferenze utente
 - Italiano, risposte brevi.
