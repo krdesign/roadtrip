@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { createCockpitShell } from './cockpit.js';
 import { createYoke } from './yoke.js';
-import { createHands } from './driver.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const V3 = THREE.Vector3;
@@ -449,8 +448,6 @@ export function createModel(dashTexture, timeUnit) {
   wheelPivot.rotation.z = -0.3;
   const sw = new THREE.Group(); wheelPivot.add(sw);
   sw.add(createYoke(M));
-  const hands = createHands();
-  sw.add(hands);
   sw.scale.set(1, 0.86, 0.86);   // proporzioni rispetto al quadro (0,35 m contro 0,84)
   // piantone
   mesh(cyl(0.03, 0.06, 20), M.alu, 0.035, 0, 0, wheelPivot).rotation.z = Math.PI / 2;
@@ -476,7 +473,7 @@ export function createModel(dashTexture, timeUnit) {
   const spare = [floor, cockpit, frame, tunnel];
   function setCockpit(on, portrait) {
     for (const o of cabinShell.userData.roof) o.visible = !portrait;
-    hands.visible = on;
+
     cabinShell.visible = on;
     mech.visible = !on;
     for (const o of spare) o.visible = !on;
