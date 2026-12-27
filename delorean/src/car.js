@@ -1,5 +1,6 @@
 // Coupé a cuneo in acciaio inox, costruita pezzo per pezzo. Muso verso +X.
 import * as THREE from 'three';
+import { createCockpitShell } from './cockpit.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const V3 = THREE.Vector3;
@@ -438,16 +439,16 @@ export function createModel(dashTexture, timeUnit) {
   part(timeUnit, interior, [-0.35, 1.45, 0.9]);
   const timeHome = parts[parts.length - 1].home;
   const placeTime = (portrait) => {
-    if (portrait) timeHome.set(0.45, 1.075, DZ);
-    else timeHome.set(0.385, 0.875, 0.31);
+    if (portrait) timeHome.set(0.45, 1.215, DZ);
+    else timeHome.set(0.39, 0.826, 0.305);
     timeUnit.position.copy(timeHome);
-    timeUnit.rotation.set(-0.12, -Math.PI / 2 - (portrait ? 0 : 0.22), 0);
+    timeUnit.rotation.set(-0.12, -Math.PI / 2 - (portrait ? 0 : 0.3), 0);
     timeUnit.scale.setScalar(portrait ? 1.3 : 1);
   };
   placeTime(false);
 
   const wheelPivot = new THREE.Group();
-  wheelPivot.position.set(0.2, 0.595, DZ);
+  wheelPivot.position.set(0.17, 0.525, DZ);
   wheelPivot.rotation.z = -0.3;
   const sw = new THREE.Group(); wheelPivot.add(sw);
   mesh(new THREE.TorusGeometry(0.17, 0.021, 14, 56), M.leather, 0, 0, 0, sw).rotation.y = Math.PI / 2;
@@ -472,6 +473,17 @@ export function createModel(dashTexture, timeUnit) {
   for (const z of [0.76, -0.76]) mesh(tube([[0.74, 0.84, z], [-0.08, 1.31, z * 0.98]], 0.032, 4), M.dark, 0, 0, 0, frame);
   mesh(tube([[-0.08, 1.31, -0.75], [-0.08, 1.31, 0.75]], 0.032, 4), M.dark, 0, 0, 0, frame);
   interior.add(frame);
+
+  // abitacolo completo, solo nella vista Cockpit: sostituisce i pezzi provvisori
+  const cabinShell = createCockpitShell();
+  interior.add(cabinShell);
+  const spare = [floor, cockpit, frame, tunnel];
+  function setCockpit(on, portrait) {
+    for (const o of cabinShell.userData.roof) o.visible = !portrait;
+    cabinShell.visible = on;
+    mech.visible = !on;
+    for (const o of spare) o.visible = !on;
+  }
 
   // ───── animazione ─────
   let crankA = 0, gearA = 0, wheelA = 0, heat = 0, brakeHeat = 0, squat = 0, squatV = 0;
@@ -536,7 +548,7 @@ export function createModel(dashTexture, timeUnit) {
   root.traverse((o) => { if (o.isMesh) count++; });
 
   return {
-    root, body, mech, interior, update, cluster, placeTime, doors, engine, count,
+    root, body, mech, interior, update, cluster, placeTime, setCockpit, doors, engine, count,
     dashSize: { w: DW, h: DH },
     glass: M.glass, steel: M.steel,
   };

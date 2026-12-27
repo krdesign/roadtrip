@@ -12,7 +12,7 @@
 Spiegazioni brevi. Tenere aggiornato questo file.
 
 ## Dove sta il codice
-`delorean/` (three.js da CDN, nessuna build): `index.html`, `src/main.js` (scena, post, salto), `car.js` (auto), `dash.js` (quadro Figma), `timecircuits.js` (contatori), `worlds.js` (3 epoche), `physics.js`, `audio.js`, `assets/` (esportati da Figma).
+`delorean/` (three.js da CDN, nessuna build): `index.html`, `src/main.js` (scena, post, salto), `car.js` (auto), `dash.js` (quadro Figma), `timecircuits.js` (contatori), `worlds.js` (3 epoche), `cockpit.js` (abitacolo), `physics.js`, `audio.js`, `assets/` (esportati da Figma).
 
 Avvio locale: `cd delorean && python3 -m http.server`.
 
@@ -24,3 +24,4 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 ## Stato
 - Artefatto (privato): https://claude.ai/artifact/VHzhRqh6xwVPDGrMaSJ8gx (file: `index.html` + `src/*`; le immagini stanno in `src/assets.js`).
 - Figma: componente `time-circuits` nella pagina "Project Delorean". SF Pro non è caricabile da plugin (licenza Apple non accettata): usati Roboto Condensed / Encode Sans Expanded.
+- Vista interna rifatta: plancia, portiere, montanti, cofano; interni schiariti; contatori appoggiati alla plancia a destra del quadro (in verticale sopra).

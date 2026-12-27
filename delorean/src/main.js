@@ -77,8 +77,10 @@ async function boot() {
   const fill = new THREE.PointLight(0x2a8cff, 7, 9);
   fill.position.set(2.8, 1.6, -2.6);
   const cabin = new THREE.PointLight(0xffb27a, 0.35, 2);
-  cabin.position.set(-0.2, 1.15, -0.2);
-  scene.add(rim, fill, cabin);
+  cabin.position.set(-0.1, 1.12, -0.05);
+  const footwell = new THREE.PointLight(0xff8a3c, 0, 1.4);
+  footwell.position.set(0.15, 0.5, 0.05);
+  scene.add(rim, fill, cabin, footwell);
   const key = new THREE.DirectionalLight(0xfff0e0, 1.4);
   key.position.set(-2, 3, -5);
   scene.add(key);
@@ -394,21 +396,24 @@ async function boot() {
     const aspect = camera.aspect, narrow = aspect < 1;
     model.interior.visible = true;
     model.body.visible = view !== 'cockpit';
+    model.setCockpit(view === 'cockpit', narrow);
+    cabin.intensity = view === 'cockpit' ? 0.85 : 0.35;
+    footwell.intensity = view === 'cockpit' ? 0.3 : 0;
     let wantFov = 42;
     if (view === 'cockpit') {
       const c = model.cluster;
       c.updateWorldMatrix(true, false);
       c.getWorldPosition(tmp);
       norm.set(0, 0, 1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion()));
-      wantFov = narrow ? 68 : 48;
+      wantFov = narrow ? 72 : 60;
       const tan = Math.tan(THREE.MathUtils.degToRad(wantFov) / 2);
-      const fit = narrow ? 1.04 : aspect > 2 ? 0.68 : 0.93;   // quota di schermo occupata dagli strumenti
+      const fit = narrow ? 1.04 : aspect > 2 ? 0.62 : 0.8;   // quota di schermo occupata dagli strumenti
       const span = narrow ? model.dashSize.w : 1.21;          // in orizzontale: quadro + contatori
       if (!narrow) tmp.z += 0.175;
       const d = span / (2 * tan * aspect * fit);
       wantPos.copy(tmp).addScaledVector(norm, d);
-      wantPos.y += d * (narrow ? 0.12 : 0.17);
-      wantAim.copy(tmp); wantAim.y += d * (narrow ? 0.02 : 0.13);
+      wantPos.y += d * (narrow ? 0.16 : 0.24);
+      wantAim.copy(tmp); wantAim.y += d * (narrow ? -0.04 : 0.02);
     } else {
       const parts = view === 'parts';
       const R = (parts ? 8.6 : 6.4) * zoom * Math.max(1, (parts ? 1.25 : 1.15) / aspect);
