@@ -241,7 +241,7 @@ export function createWorlds(scene, { skyU, sun, hemi }) {
     hemi.color.copy(w.hemi); hemi.intensity = w.hemiI;
   }
 
-  function update(dt, t, v, explode) {
+  function update(dt, t, v) {
     cityTime.value = t;
     for (const m of movers[current]) { m.position.x -= v * dt; if (m.position.x < -LOOP / 2) m.position.x += LOOP; }
     if (current === 2) {
@@ -251,8 +251,7 @@ export function createWorlds(scene, { skyU, sun, hemi }) {
       }
       for (const r of spinners) r.rotation.x += dt * 0.3;
     }
-    groups[current].visible = explode < 0.5;       // nella vista pezzi resta solo il laboratorio
-    scene.fog.density = WORLDS[current].density * (1 - explode);
+    scene.fog.density = WORLDS[current].density;
   }
 
   set(0);

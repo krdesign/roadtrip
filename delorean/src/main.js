@@ -198,7 +198,6 @@ async function boot() {
   const time = createTimeCircuits(renderer);
   const model = createModel(dashTex, time.unit);
   scene.add(model.root);
-  $('count').textContent = model.count;
 
   // post: bloom + sfocatura di velocità, aberrazione, vignetta
   const composer = new EffectComposer(renderer);
@@ -323,7 +322,6 @@ async function boot() {
     for (const p of pointers.values()) clearTimeout(p.timer);
     for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === v);
     if (v === 'exterior') { yaw = 0.75; pitch = 0.2; zoom = 1; }
-    if (v === 'parts') { yaw = 2.3; pitch = 0.45; zoom = 1; }
     $('hud').classList.toggle('show', v === 'exterior');
   }
   for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
@@ -348,7 +346,7 @@ async function boot() {
 
   // ───── loop ─────
   const camPos = new V3(-6, 2.5, 4), camAim = new V3(), wantPos = new V3(), wantAim = new V3(), tmp = new V3(), norm = new V3();
-  let last = performance.now(), t = 0, explode = 0, dist = 0, needleM = mphToDeg(0), needleR = rpmToDeg(3.6), vm = 0, vr = 0;
+  let last = performance.now(), t = 0, dist = 0, needleM = mphToDeg(0), needleR = rpmToDeg(3.6), vm = 0, vr = 0;
   let lift = 0, flash = 0, jumpT = -1, armed = true, lock = false, dashT = 0, fov = 45, shownGear = '';
 
   function frame(now) {
@@ -368,19 +366,16 @@ async function boot() {
     const units = car.rpm / 250 + (car.rpm > 6000 ? Math.sin(t * 60) * 0.25 : 0);
     vr += ((rpmToDeg(units) - needleR) * 190 - vr * 17) * dt; needleR += vr * dt;
 
-    explode += ((view === 'parts' ? 1 : 0) - explode) * Math.min(1, dt * 2.2);
-    skyU.uLab.value = explode;
     renderer.toneMappingExposure = 1.2;
-    model.update(dt, t, car, explode);
-    for (const d of model.doors) d.hinge.rotation.x = -d.z * 1.05 * THREE.MathUtils.smoothstep(explode, 0, 1) * (1 - Math.min(1, speed * 4));
+    model.update(dt, t, car);
 
     road.uDist.value = dist % 4000;
-    road.uSpeed.value = roll * (1 - explode);
-    worlds.update(dt, t, roll * (1 - explode), explode);
-    streaks(dist, speed * (1 - explode));
+    road.uSpeed.value = roll;
+    worlds.update(dt, t, roll);
+    streaks(dist, speed);
 
     // salto temporale a 88 mph: lampo, sparizione, nuova epoca
-    if (jumpT < 0 && armed && mph >= 88 && view !== 'parts') { jumpT = 0; armed = false; flash = 1; }
+    if (jumpT < 0 && armed && mph >= 88) { jumpT = 0; armed = false; flash = 1; }
     if (jumpT >= 0) {
       const before = jumpT;
       jumpT += dt;
@@ -400,7 +395,7 @@ async function boot() {
     const vanished = jumpT > 0.45 && jumpT < 1.5 && view === 'exterior';
     model.root.visible = !vanished;
     flash = Math.max(0, flash - dt * 1.8);
-    const burning = jumpT >= 0 && jumpT < 1.5 ? 1.4 : mph >= 84 && view !== 'parts' ? (mph - 84) / 4 : 0;
+    const burning = jumpT >= 0 && jumpT < 1.5 ? 1.4 : mph >= 84 ? (mph - 84) / 4 : 0;
     road.uFire.value += (burning - road.uFire.value) * Math.min(1, dt * 4);
     bolts.forEach((l, i) => {
       l.visible = !vanished && mph > 78 && view === 'exterior' && Math.random() < (mph - 78) / 14;
@@ -417,7 +412,7 @@ async function boot() {
     });
 
     // particelle
-    const calm = 1 - explode;
+    const calm = 1;
     for (const z of vanished ? [] : [0.5, -0.5]) {
       if (car.load > 0.4 && Math.random() < car.load * calm) {
         const n = car.shift > 0 ? 9 : 2;
@@ -444,10 +439,9 @@ async function boot() {
       wantPos.set(-0.45, 1.14, -0.3).applyMatrix4(model.interior.matrixWorld);
       wantAim.set(0.4, narrow ? 0.85 : 0.875, narrow ? -0.3 : -0.22).applyMatrix4(model.interior.matrixWorld);
     } else {
-      const parts = view === 'parts';
-      const R = (parts ? 8.6 : 6.4) * zoom * Math.max(1, (parts ? 1.25 : 1.15) / aspect);
+      const R = 6.4 * zoom * Math.max(1, 1.15 / aspect);
       const sway = pointers.size ? 0 : Math.sin(t * 0.23) * 0.08;
-      wantAim.set(parts ? -0.25 : -0.1, parts ? 1.0 : 0.6, 0);
+      wantAim.set(-0.1, 0.6, 0);
       wantPos.set(Math.cos(yaw + sway) * Math.cos(pitch) * R, Math.max(0.25, Math.sin(pitch) * R + wantAim.y), Math.sin(yaw + sway) * Math.cos(pitch) * R);
       wantFov = 40 + speed * 9 * calm;
     }
@@ -455,7 +449,7 @@ async function boot() {
     camPos.lerp(wantPos, k); camAim.lerp(wantAim, k);
     fov += (wantFov + car.throttle * 3 + (view === 'cockpit' ? speed * speed * 9 : 0) - fov) * k;
     camera.fov = fov;
-    lift += ((view === 'exterior' ? 0.14 : 0) - lift) * k;
+    lift += ((view === 'exterior' ? 0.09 : 0) - lift) * k;
     camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * lift, innerWidth, innerHeight);
     camera.position.copy(camPos);
     const shake = (speed * 0.006 + car.load * 0.0025 + car.slip * 0.006 + flash * 0.02) * calm * (view === 'cockpit' ? 0.3 : 1);
@@ -511,7 +505,7 @@ async function boot() {
   }
   requestAnimationFrame(frame);
   $('load').remove();
-  window.__sim = { car, setView, worlds };
+  window.__sim = { orbit: (y, p, z) => { yaw = y; pitch = p; zoom = z; }, car, setView, worlds };
 }
 
 boot().catch((e) => { $('load').textContent = 'Errore: ' + e.message; console.error(e); });
