@@ -42,5 +42,17 @@ export function createAudio() {
     turboGain.gain.setTargetAtTime(on ? car.load * 0.008 : 0, t, 0.2);
   }
 
-  return { start, update, toggle: () => (on = !on), suspend: () => ctx?.suspend() };
+  // clac metallico dell'innesto
+  function click() {
+    if (!ctx || !on) return;
+    const t = ctx.currentTime;
+    for (const [f, v, d] of [[2300, 0.09, 0.025], [190, 0.22, 0.07]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.4, t + d);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + d);
+    }
+  }
+
+  return { start, update, click, toggle: () => (on = !on), suspend: () => ctx?.suspend() };
 }

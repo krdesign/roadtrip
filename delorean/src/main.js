@@ -191,12 +191,13 @@ async function boot() {
   const rain = particles(350, true, 0.2);
 
   // cruscotto + auto
+  let audio = null;
   const dash = await createDash();
   const dashTex = new THREE.CanvasTexture(dash.canvas);
   dashTex.colorSpace = THREE.SRGBColorSpace;
   dashTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const time = createTimeCircuits(renderer);
-  const model = createModel(dashTex, time.unit);
+  const model = createModel(dashTex, time.unit, () => { audio?.click(); navigator.vibrate?.(12); });
   scene.add(model.root);
 
   // post: bloom + sfocatura di velocità, aberrazione, vignetta
@@ -244,7 +245,7 @@ async function boot() {
 
   // ───── input ─────
   const car = createCar();
-  const audio = createAudio();
+  audio = createAudio();
   let view = 'cockpit', yaw = 0.75, pitch = 0.22, zoom = 1;
   let holds = 0, burstUntil = 0, keyDown = false, auto = false, doorsOpen = false;
   const pointers = new Map();

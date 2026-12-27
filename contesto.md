@@ -35,3 +35,4 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Porte ad ali di gabbiano apribili col tasto "Porte" (si chiudono se si accelera). Rimosso il vecchio telaio che sporgeva dal vetro; vetri più scuri.
 - Render statici isometrici: `delorean/renders/` (normale e con flash), generati da `delorean/still.html` (`?flash`).
 - Tutte le ambientazioni sono in notturna (richiesta: sempre di notte, anche 1955).
+- Cambio: pomello animato con quadrante, griglia con asola intagliata per ogni marcia, spia, clic e vibrazione all'innesto (`src/shifter.js`).

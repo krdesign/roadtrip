@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createCockpitShell } from './cockpit.js';
 import { createYoke } from './yoke.js';
+import { createShifter } from './shifter.js';
 import { createBody, createWheel, WHEEL_X } from './body.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -22,7 +23,7 @@ function brushedTexture() {
   return t;
 }
 
-export function createModel(dashTexture, timeUnit) {
+export function createModel(dashTexture, timeUnit, onEngage) {
   const brushed = brushedTexture();
   const M = {
     steel: new THREE.MeshPhysicalMaterial({ color: 0xe4e8ee, metalness: 0.92, roughness: 0.4, roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.25, clearcoat: 0.25 }),
@@ -102,11 +103,9 @@ export function createModel(dashTexture, timeUnit) {
   }
   const tunnel = mesh(box(1.3, 0.18, 0.22, 0.06), M.leather, -0.2, 0.41, 0);
   interior.add(tunnel);
-  const shifter = new THREE.Group();
-  mesh(cyl(0.012, 0.14, 8), M.chrome, 0, 0.06, 0, shifter);
-  mesh(new THREE.SphereGeometry(0.035, 16, 12), M.alu, 0, 0.14, 0, shifter);
-  shifter.position.set(-0.05, 0.5, 0);
-  interior.add(shifter);
+  const shifter = createShifter(M, onEngage);
+  shifter.group.position.set(0.17, 0.585, -0.03);
+  interior.add(shifter.group);
 
   // plancia e strumentazione (il pilota siede a sinistra, z negativo = sinistra guardando +X)
   const DZ = -0.3, DW = 0.84, DH = DW / 2.592;
@@ -169,6 +168,7 @@ export function createModel(dashTexture, timeUnit) {
   interior.add(cabinShell);
   const spare = [floor, cockpit, tunnel];
   function setCockpit(on, portrait) {
+    shifter.group.position.z = portrait ? -0.07 : -0.03;   // sullo schermo stretto resta in vista
     for (const o of cabinShell.userData.roof) o.visible = !portrait;
 
     cabinShell.visible = on;
@@ -202,7 +202,7 @@ export function createModel(dashTexture, timeUnit) {
     sw.rotation.x = Math.sin(t * 0.7) * 0.05 * Math.min(1, car.v / 10);
     pedals[2].rotation.z = -car.throttle * 0.4;
     pedals[1].rotation.z = !car.pedal && car.v > 0.5 ? -0.35 : 0;
-    shifter.rotation.z = car.shift > 0 ? 0.3 : (car.gear % 2 ? -0.12 : 0.12);
+    shifter.update(dt, car);
   }
 
   return {
