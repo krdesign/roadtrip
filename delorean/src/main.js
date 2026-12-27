@@ -249,7 +249,7 @@ async function boot() {
   const press = () => { audio.start(); burstUntil = performance.now() + 1100; $('hint').classList.add('off'); };
 
   const cv = $('gl');
-  const startGas = (p) => { if (p.mode === 'pending' && !doorsOpen) { p.mode = 'gas'; holds++; press(); } };
+  const startGas = (p) => { if (p.mode === 'pending' && !doorsOpen && view !== 'interior') { p.mode = 'gas'; holds++; press(); } };
   function setDoors(open) {
     doorsOpen = open;
     $('doors').setAttribute('aria-pressed', open);
@@ -302,7 +302,7 @@ async function boot() {
     pointers.delete(e.pointerId);
     clearTimeout(p.timer);
     if (p.mode === 'gas') holds = Math.max(0, holds - 1);
-    else if (p.mode === 'pending' && e.type === 'pointerup' && !doorsOpen) press();    // tocco rapido
+    else if (p.mode === 'pending' && e.type === 'pointerup' && !doorsOpen && view !== 'interior') press();    // tocco rapido
     else if (p.mode === 'look') {                                        // scatto su strada o date
       const moved = head - p.from;
       headGoal = moved > 0.07 ? headMax : moved < -0.07 ? 0 : headGoal > headMax / 2 ? headMax : 0;
@@ -327,6 +327,8 @@ async function boot() {
     for (const p of pointers.values()) clearTimeout(p.timer);
     for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === v);
     if (v === 'exterior') { yaw = 0.75; pitch = 0.2; zoom = 1; }
+    if (v === 'interior') { yaw = 2.55; pitch = 0.78; zoom = 1; }
+    $('hint').hidden = v === 'interior';
     $('hud').classList.toggle('show', v === 'exterior');
   }
   for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
@@ -426,10 +428,10 @@ async function boot() {
     // camera
     const aspect = camera.aspect, narrow = aspect < 1;
     model.interior.visible = true;
-    model.body.visible = view !== 'cockpit';
-    model.setCockpit(view === 'cockpit', narrow);
-    cabin.intensity = view === 'cockpit' ? 0.85 : 0.35;
-    footwell.intensity = view === 'cockpit' ? 0.3 : 0;
+    model.body.visible = view === 'exterior';
+    model.setCockpit(view !== 'exterior', narrow, view === 'interior');
+    cabin.intensity = view === 'exterior' ? 0.35 : view === 'interior' ? 1.4 : 0.85;
+    footwell.intensity = view === 'exterior' ? 0 : 0.3;
     let wantFov = 42;
     if (view === 'cockpit') {
       // occhi di un pilota seduto: 85 cm dal quadro, 57 cm dal volante, un po' più in alto
@@ -437,6 +439,12 @@ async function boot() {
       wantFov = narrow ? 72 : aspect > 2 ? 44 : 52;
       wantPos.set(-0.45, 1.14, -0.3).applyMatrix4(model.interior.matrixWorld);
       wantAim.set(0.4, narrow ? 0.85 : 0.875, narrow ? -0.3 : -0.22).applyMatrix4(model.interior.matrixWorld);
+    } else if (view === 'interior') {
+      // spaccato senza tetto: si trascina per girare intorno all'abitacolo
+      const R = 2.15 * zoom * Math.max(1, 1.05 / aspect), y = yaw, p = Math.max(0.3, pitch);
+      wantAim.set(-0.3, 0.55, 0);
+      wantPos.set(wantAim.x + Math.cos(y) * Math.cos(p) * R, wantAim.y + Math.sin(p) * R, Math.sin(y) * Math.cos(p) * R);
+      wantFov = 42;
     } else {
       const R = 6.4 * zoom * Math.max(1, 1.15 / aspect);
       const sway = pointers.size ? 0 : Math.sin(t * 0.23) * 0.08;

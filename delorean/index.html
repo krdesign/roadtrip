@@ -27,6 +27,8 @@
   @media (min-width:521px){nav{bottom:calc(8px + env(safe-area-inset-bottom))}button{padding:7px 12px}}
   #look{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(150px + env(safe-area-inset-top));border-color:#e35e17;color:#fff}
   #look[hidden]{display:none}
+  #hint[hidden]{display:none}
+  @media (max-width:520px){nav{gap:4px;padding:0 4px}nav button{padding:9px 7px}}
   @media (prefers-reduced-motion:reduce){#hint{animation:none}}
   @media (max-height:520px){#hud{width:min(230px,34vw)}header b{font-size:28px}#hint{top:12px}}
   #load{position:fixed;inset:0;display:grid;place-items:center;background:#05070c;letter-spacing:.2em;color:#e35e17;pointer-events:none}
@@ -48,6 +50,7 @@
 <nav aria-label="Comandi">
   <button data-view="cockpit" aria-pressed="true">Cockpit</button>
   <button data-view="exterior" aria-pressed="false">Esterno</button>
+  <button data-view="interior" aria-pressed="false">Interni</button>
   <button id="doors" aria-pressed="false">Porte</button>
   <button id="auto" aria-pressed="false">Cruise</button>
   <button id="sound" aria-pressed="true">Audio</button>

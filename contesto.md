@@ -38,3 +38,4 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Cambio: pomello animato con quadrante, griglia con asola intagliata per ogni marcia, spia, clic e vibrazione all'innesto (`src/shifter.js`).
 - Suoni reali (domanda aperta): quelli del film sono di Universal; fonti suggerite: Sonniss "(1981) DeLorean", Freesound. In attesa di eventuali file da integrare al posto del suono sintetizzato.
 - Salto nel tempo: fulmini, scie di fuoco, scintille e bagliore da 76 mph, in cockpit ed esterno (`src/jumpfx.js`).
+- Interni rifiniti (impunture, trapunta, carbonio, bocchette, paratia) e sedili sportivi (`src/seats.js`, `src/trim.js`); vista "Interni" a tetto scoperchiato.

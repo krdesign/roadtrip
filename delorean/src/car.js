@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createCockpitShell } from './cockpit.js';
 import { createYoke } from './yoke.js';
+import { createSeat } from './seats.js';
 import { createShifter } from './shifter.js';
 import { createBody, createWheel, WHEEL_X } from './body.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -93,11 +94,7 @@ export function createModel(dashTexture, timeUnit, onEngage) {
   const floor = mesh(box(1.9, 0.04, 1.5), M.leather, -0.15, 0.3, 0, interior);
   floor.castShadow = false;
   for (const z of [0.4, -0.4]) {
-    const seat = new THREE.Group();
-    mesh(box(0.5, 0.12, 0.48, 0.05), M.leather, 0, 0, 0, seat);
-    const back = mesh(box(0.13, 0.62, 0.48, 0.05), M.leather, -0.3, 0.3, 0, seat);
-    back.rotation.z = 0.28;
-    for (let i = 0; i < 5; i++) mesh(box(0.34, 0.008, 0.012, 0.003), M.orange, 0, 0.062, -0.12 + i * 0.06, seat);
+    const seat = createSeat(M);
     seat.position.set(-0.55, 0.44, z);
     interior.add(seat);
   }
@@ -167,9 +164,9 @@ export function createModel(dashTexture, timeUnit, onEngage) {
   const cabinShell = createCockpitShell();
   interior.add(cabinShell);
   const spare = [floor, cockpit, tunnel];
-  function setCockpit(on, portrait) {
+  function setCockpit(on, portrait, roofless) {
     shifter.group.position.z = portrait ? -0.07 : -0.03;   // sullo schermo stretto resta in vista
-    for (const o of cabinShell.userData.roof) o.visible = !portrait;
+    for (const o of cabinShell.userData.roof) o.visible = !portrait && !roofless;
 
     cabinShell.visible = on;
     mech.visible = !on;
