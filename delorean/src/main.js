@@ -11,6 +11,7 @@ import { createAudio } from './audio.js';
 import { createTimeCircuits } from './timecircuits.js';
 import { createWorlds, WORLDS } from './worlds.js';
 import { createStreaks } from './speed.js';
+import { createJumpFx } from './jumpfx.js';
 
 const $ = (id) => document.getElementById(id);
 const V3 = THREE.Vector3;
@@ -235,13 +236,7 @@ async function boot() {
   composer.addPass(fx);
   composer.addPass(new OutputPass());
 
-  // fulmini elettrici a 88 mph
-  const bolts = [];
-  for (let i = 0; i < 6; i++) {
-    const g = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 24 }, () => new V3()));
-    const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: new THREE.Color(2.5, 4.5, 9), transparent: true, blending: THREE.AdditiveBlending }));
-    l.visible = false; l.frustumCulled = false; scene.add(l); bolts.push(l);
-  }
+  const jumpFx = createJumpFx(scene);
 
   // ───── input ─────
   const car = createCar();
@@ -350,6 +345,7 @@ async function boot() {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     fire.mat.uniforms.uH.value = smoke.mat.uniforms.uH.value = rain.mat.uniforms.uH.value = h * DPR;
+    jumpFx.resize(h * DPR);
   }
   addEventListener('resize', resize);
   resize();
@@ -409,19 +405,10 @@ async function boot() {
     flash = Math.max(0, flash - dt * 1.8);
     const burning = jumpT >= 0 && jumpT < 1.5 ? 1.4 : mph >= 84 ? (mph - 84) / 4 : 0;
     road.uFire.value += (burning - road.uFire.value) * Math.min(1, dt * 4);
-    bolts.forEach((l, i) => {
-      l.visible = !vanished && mph > 78 && view === 'exterior' && Math.random() < (mph - 78) / 14;
-      if (!l.visible) return;
-      const a = l.geometry.attributes.position;
-      const side = i % 2 ? 1 : -1;
-      for (let k = 0; k < a.count; k++) {
-        const u = k / (a.count - 1);
-        a.setXYZ(k, 2.5 - u * 5 + (Math.random() - 0.5) * 0.2,
-          0.55 + Math.sin(u * 3.14) * (0.35 + i * 0.14) + (Math.random() - 0.5) * 0.18,
-          side * (1.02 + Math.sin(u * 7 + i) * 0.1) + (Math.random() - 0.5) * 0.14);
-      }
-      a.needsUpdate = true;
-    });
+    // fulmini e fuoco: montano da 76 mph, massimi durante il salto
+    const power = jumpT >= 0 && jumpT < 1.5 ? 1 : jumpT < 0 && armed ? THREE.MathUtils.clamp((mph - 76) / 11, 0, 1) : 0;
+    jumpFx.update(dt, { power, cockpit: view === 'cockpit', gone: vanished, roll });
+    if (power > 0.6 && !vanished && Math.random() < dt * 5) flash = Math.max(flash, 0.22 * power);
 
     // particelle
     const calm = 1;
