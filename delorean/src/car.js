@@ -1,6 +1,7 @@
 // Coupé a cuneo in acciaio inox, costruita pezzo per pezzo. Muso verso +X.
 import * as THREE from 'three';
 import { createCockpitShell } from './cockpit.js';
+import { createYoke } from './yoke.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const V3 = THREE.Vector3;
@@ -448,17 +449,13 @@ export function createModel(dashTexture, timeUnit) {
   placeTime(false);
 
   const wheelPivot = new THREE.Group();
-  wheelPivot.position.set(0.17, 0.525, DZ);
+  wheelPivot.position.set(0.17, 0.605, DZ);
   wheelPivot.rotation.z = -0.3;
   const sw = new THREE.Group(); wheelPivot.add(sw);
-  mesh(new THREE.TorusGeometry(0.17, 0.021, 14, 56), M.leather, 0, 0, 0, sw).rotation.y = Math.PI / 2;
-  mesh(cyl(0.05, 0.035), M.dark, 0, 0, 0, sw).rotation.z = Math.PI / 2;
-  for (const a of [0, Math.PI, -Math.PI / 2]) {
-    const s = new THREE.Group(); s.rotation.x = a; sw.add(s);
-    mesh(box(0.015, 0.028, 0.14, 0.006), M.alu, 0, 0, 0.09, s);
-  }
-  mesh(box(0.008, 0.012, 0.008), M.orange, -0.01, 0.17, 0, sw);
-  mesh(cyl(0.022, 0.24, 10), M.dark, 0.12, 0, 0, wheelPivot).rotation.z = Math.PI / 2;
+  sw.add(createYoke(M));
+  // piantone
+  mesh(cyl(0.03, 0.06, 20), M.alu, 0.035, 0, 0, wheelPivot).rotation.z = Math.PI / 2;
+  mesh(cyl(0.022, 0.24, 14), M.dark, 0.15, 0, 0, wheelPivot).rotation.z = Math.PI / 2;
   part(wheelPivot, interior, [-0.3, 1.3, -0.15]);
 
   const pedals = [];

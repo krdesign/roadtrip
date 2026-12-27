@@ -25,3 +25,4 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Artefatto (privato): https://claude.ai/artifact/VHzhRqh6xwVPDGrMaSJ8gx (file: `index.html` + `src/*`; le immagini stanno in `src/assets.js`).
 - Figma: componente `time-circuits` nella pagina "Project Delorean". SF Pro non è caricabile da plugin (licenza Apple non accettata): usati Roboto Condensed / Encode Sans Expanded.
 - Vista interna rifatta: plancia, portiere, montanti, cofano; interni schiariti; contatori appoggiati alla plancia a destra del quadro (in verticale sopra).
+- Volante: cloche futuristica stile F1 senza pulsanti (`delorean/src/yoke.js`).
