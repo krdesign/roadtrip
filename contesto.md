@@ -36,3 +36,4 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Render statici isometrici: `delorean/renders/` (normale e con flash), generati da `delorean/still.html` (`?flash`).
 - Tutte le ambientazioni sono in notturna (richiesta: sempre di notte, anche 1955).
 - Cambio: pomello animato con quadrante, griglia con asola intagliata per ogni marcia, spia, clic e vibrazione all'innesto (`src/shifter.js`).
+- Suoni reali (domanda aperta): quelli del film sono di Universal; fonti suggerite: Sonniss "(1981) DeLorean", Freesound. In attesa di eventuali file da integrare al posto del suono sintetizzato.
