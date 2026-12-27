@@ -449,10 +449,11 @@ export function createModel(dashTexture, timeUnit) {
   placeTime(false);
 
   const wheelPivot = new THREE.Group();
-  wheelPivot.position.set(0.17, 0.605, DZ);
+  wheelPivot.position.set(0.17, 0.625, DZ);
   wheelPivot.rotation.z = -0.3;
   const sw = new THREE.Group(); wheelPivot.add(sw);
   sw.add(createYoke(M));
+  sw.scale.set(1, 0.86, 0.86);   // proporzioni rispetto al quadro (0,35 m contro 0,84)
   // piantone
   mesh(cyl(0.03, 0.06, 20), M.alu, 0.035, 0, 0, wheelPivot).rotation.z = Math.PI / 2;
   mesh(cyl(0.022, 0.24, 14), M.dark, 0.15, 0, 0, wheelPivot).rotation.z = Math.PI / 2;
@@ -476,6 +477,8 @@ export function createModel(dashTexture, timeUnit) {
   interior.add(cabinShell);
   const spare = [floor, cockpit, frame, tunnel];
   function setCockpit(on, portrait) {
+    // compensa la prospettiva: in orizzontale la camera è di lato, il volante va centrato sul quadro
+    parts.find((p) => p.obj === wheelPivot).home.z = DZ + (on && !portrait ? 0.042 : 0);
     for (const o of cabinShell.userData.roof) o.visible = !portrait;
     cabinShell.visible = on;
     mech.visible = !on;

@@ -413,7 +413,7 @@ async function boot() {
       const d = span / (2 * tan * aspect * fit);
       wantPos.copy(tmp).addScaledVector(norm, d);
       wantPos.y += d * (narrow ? 0.16 : 0.24);
-      wantAim.copy(tmp); wantAim.y += d * (narrow ? -0.04 : -0.035);
+      wantAim.copy(tmp); wantAim.y += d * (narrow ? -0.04 : -0.085);
     } else {
       const parts = view === 'parts';
       const R = (parts ? 8.6 : 6.4) * zoom * Math.max(1, (parts ? 1.25 : 1.15) / aspect);
