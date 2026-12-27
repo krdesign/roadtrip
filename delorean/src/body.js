@@ -55,8 +55,9 @@ function sample(section, x, n) {
 }
 
 // superficie fra x0 e x1; pick(x, j/n) sceglie il materiale di ogni faccia
-function loft(section, x0, x1, nx, n, pick, materials, caps) {
+function loft(section, x0, x1, nx, n, pick, materials, caps, isDoor) {
   const pos = [], uv = [], idx = [], groups = materials.map(() => []);
+  const cut = [1, -1].map(() => materials.map(() => []));
   const ring = 2 * n + 1;
   for (let i = 0; i <= nx; i++) {
     const x = x0 + (x1 - x0) * (i / nx), half = sample(section, x, n);
@@ -72,15 +73,20 @@ function loft(section, x0, x1, nx, n, pick, materials, caps) {
       const j = k < n ? k : 2 * n - k - 1;
       const a = i * ring + k, b = a + ring;
       // a z positiva la normale deve uscire dal fianco
-      groups[pick(x, (j + 0.5) / n)].push(a, b, a + 1, b, b + 1, a + 1);
+      const u = (j + 0.5) / n;
+      (isDoor(x, u) ? cut[k < n ? 0 : 1] : groups)[pick(x, u)].push(a, b, a + 1, b, b + 1, a + 1);
     }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  let start = 0;
-  groups.forEach((g, m) => { geo.addGroup(start, g.length, m); start += g.length; for (const v of g) idx.push(v); });
-  geo.setIndex(idx);
+  const fill = (target, lists) => {
+    const out = [];
+    lists.forEach((g, m) => { target.addGroup(out.length, g.length, m); for (const v of g) out.push(v); });
+    target.setIndex(out);
+  };
+  // normali calcolate sulla superficie intera, così porte e scocca combaciano senza stacchi
+  geo.setIndex([groups, ...cut].flatMap((lists) => lists.flat()));
   geo.computeVertexNormals();
   // cuce le normali dove l'anello si richiude
   const nor = geo.attributes.normal;
@@ -88,10 +94,18 @@ function loft(section, x0, x1, nx, n, pick, materials, caps) {
     const a = i * ring, b = a + ring - 1, v = new V3().fromBufferAttribute(nor, a).add(new V3().fromBufferAttribute(nor, b)).normalize();
     nor.setXYZ(a, v.x, v.y, v.z); nor.setXYZ(b, v.x, v.y, v.z);
   }
+  fill(geo, groups);
+  const doorGeos = cut.map((lists) => {
+    const d = new THREE.BufferGeometry();
+    for (const name of ['position', 'uv', 'normal']) d.setAttribute(name, geo.attributes[name]);
+    fill(d, lists);
+    return d;
+  });
   const group = new THREE.Group();
   const main = new THREE.Mesh(geo, materials);
   main.castShadow = main.receiveShadow = true;
   group.add(main);
+  group.userData = { geo, doorGeos };
   for (const [x, mat, dir] of caps) {
     const half = sample(section, x, n);
     const shape = new THREE.Shape();
@@ -126,7 +140,11 @@ export function createBody(M, tailMat) {
     return m;
   };
   const box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
-  const line = (pts, r, mat) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p))), pts.length * 4, r, 8, false), mat);
+  const line = (pts, r, mat, parent = g) => {
+    const m = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p))), pts.length * 4, r, 8, false), mat);
+    parent.add(m);
+    return m;
+  };
   const along = (section, x0, x1, yOf, out, side, steps = 40) =>
     Array.from({ length: steps + 1 }, (_, i) => {
       const x = x0 + (x1 - x0) * (i / steps), y = yOf(x);
@@ -135,24 +153,59 @@ export function createBody(M, tailMat) {
   const cyan = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.9, 2.6) });
   const amber = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.75, 0.1) });
 
+  // porte ad ali di gabbiano: la cerniera corre lungo il tetto
+  const HY = 1.29, HZ = 0.15;
+  const doors = [1, -1].map((s) => {
+    const pivot = new THREE.Group(), inner = new THREE.Group();
+    pivot.position.set(0, HY, s * HZ);
+    inner.position.set(0, -HY, -s * HZ);      // dentro si ragiona in coordinate auto
+    pivot.add(inner);
+    g.add(pivot);
+    return { pivot, inner, s };
+  });
+  const lining = new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.7, side: THREE.BackSide });
+  const trim = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.75, 0.1) });
+  const hang = (geo, mat, parent) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+
   // scocca: acciaio spazzolato, gonne scure, plancia interna nera
-  g.add(loft(lowerSection, X0, X1, 260, 36,
+  const lower = loft(lowerSection, X0, X1, 260, 36,
     (x, u) => (u < 0.3 ? 1 : x > -0.95 && x < 0.8 && u > 0.82 ? 1 : 0),
-    [M.steel, M.dark], [[X0, M.dark, -1], [X1, M.dark, 1]]));
+    [M.steel, M.dark], [[X0, M.dark, -1], [X1, M.dark, 1]],
+    (x, u) => x > -0.67 && x < 0.61 && u > 0.3 && u < 0.83);
+  g.add(lower);
+  hang(lower.userData.geo, lining, g);
   // vetri, tetto, montanti
-  g.add(loft(cabinSection, C0, C1, 200, 30, (x, u) => {
+  const cab = loft(cabinSection, C0, C1, 200, 30, (x, u) => {
     if (x < -0.8) return u < (x < -1.3 ? 0.34 : 0.6) && x < -0.82 ? 1 : u < 0.62 ? 1 : 0;   // montante C e lunotto
     if (x < -0.64) return 2;                                                                    // montante B
     if (x < -0.08) return u > 0.66 ? 1 : 0;                                                     // tetto
     return u > 0.6 && u < 0.68 ? 2 : 0;                                                         // montante A
-  }, [M.glass, M.steel, M.dark], []));
+  }, [M.glass, M.steel, M.dark], [], (x, u) => x > -0.64 && x < 0.6 && u < (x > -0.08 ? 0.6 : 0.86));
+  g.add(cab);
+  doors.forEach(({ inner, s }, i) => {
+    const low = lower.userData.doorGeos[i];
+    hang(low, [M.steel, M.dark], inner);
+    hang(low, lining, inner);                                  // pannello interno
+    hang(cab.userData.doorGeos[i], [M.glass, M.steel, M.dark], inner);
+    // filo luminoso sul bordo interno, si vede a porta aperta
+    line(along(lowerSection, -0.62, 0.56, () => 0.36, -0.012, s, 20), 0.006, trim, inner);
+  });
 
   for (const s of [1, -1]) {
+    const door = doors[s > 0 ? 0 : 1].inner;
     // fascia paracolpi, filo LED sulla linea di cintura, sottoscocca luminosa
     line(along(lowerSection, -2.12, -1.74, () => 0.52, 0.004, s, 12), 0.026, M.dark);
-    line(along(lowerSection, -0.9, 0.98, () => 0.52, 0.004, s, 16), 0.026, M.dark);
+    line(along(lowerSection, -0.9, -0.67, () => 0.52, 0.004, s, 6), 0.026, M.dark);
+    line(along(lowerSection, -0.66, 0.6, () => 0.52, 0.004, s, 16), 0.026, M.dark, door);
+    line(along(lowerSection, 0.61, 0.98, () => 0.52, 0.004, s, 6), 0.026, M.dark);
     line(along(lowerSection, 1.82, 2.18, () => 0.45, 0.004, s, 12), 0.022, M.dark);
-    line(along(lowerSection, -2.1, 2.12, (x) => deck(x) - 0.092, 0.006, s, 90), 0.007, cyan);
+    for (const [x0, x1, parent] of [[-2.1, -0.67, g], [-0.66, 0.6, door], [0.61, 2.12, g]])
+      line(along(lowerSection, x0, x1, (x) => deck(x) - 0.092, 0.006, s, 40), 0.007, cyan, parent);
     line(along(lowerSection, -0.86, 0.94, () => 0.265, 0.008, s, 20), 0.009, amber);
     // porta ad ali di gabbiano: fughe e taglio sul tetto
     for (const x of [0.6, -0.68]) line(Array.from({ length: 16 }, (_, i) => {
@@ -160,20 +213,20 @@ export function createBody(M, tailMat) {
       return [xx, y, s * (sideZ(lowerSection, xx, y) + 0.002)];
     }), 0.0045, M.rubber);
     line(along(lowerSection, -0.68, 0.6, () => 0.29, 0.002, s, 20), 0.0045, M.rubber);
-    line(along(cabinSection, -0.64, 0.62, (x) => deck(x) - 0.005, 0.006, s, 30), 0.011, M.dark);
+    line(along(cabinSection, -0.64, 0.62, (x) => deck(x) - 0.005, 0.006, s, 30), 0.011, M.dark, door);
     line(Array.from({ length: 24 }, (_, i) => {
       const x = -0.64 + (1.3 * i) / 23, sec = cabinSection(x);
       return [x, sec[4][1] + 0.006, s * (sec[4][0] + 0.006)];
-    }), 0.012, M.dark);
+    }), 0.012, M.dark, door);
     // parafanghi: profilo scuro attorno alla ruota
     for (const c of WHEEL_X) line(Array.from({ length: 25 }, (_, i) => {
       const a = 0.06 + (i / 24) * (Math.PI - 0.12), x = c + Math.cos(a) * archR, y = 0.34 + Math.sin(a) * archR;
       return [x, y, s * (halfW(x) + flare(x)) * 0.99];
     }), 0.022, M.dark);
     // specchietto a camera
-    line([[0.64, 0.88, s * 0.84], [0.62, 0.93, s * 1.08]], 0.014, M.dark);
-    add(box(0.2, 0.065, 0.11, 0.032), M.steel, 0.61, 0.945, s * 1.11);
-    add(box(0.012, 0.035, 0.08, 0.005), cyan, 0.508, 0.945, s * 1.11);
+    line([[0.56, 0.86, s * 0.86], [0.55, 0.93, s * 1.08]], 0.014, M.dark, door);
+    door.add(add(box(0.2, 0.065, 0.11, 0.032), M.steel, 0.54, 0.945, s * 1.11));
+    door.add(add(box(0.012, 0.035, 0.08, 0.005), cyan, 0.438, 0.945, s * 1.11));
     // presa d'aria sul montante posteriore
     for (let i = 0; i < 4; i++) {
       const x = -1.12 - i * 0.07, y = deck(x) + 0.055 - i * 0.008;
@@ -245,6 +298,7 @@ export function createBody(M, tailMat) {
     add(new THREE.TorusGeometry(0.072, 0.016, 12, 36), M.hot, X0 - 0.172, 0.36, s * 0.55).rotation.y = Math.PI / 2;
     add(new THREE.CircleGeometry(0.066, 32), M.rubber, X0 - 0.171, 0.36, s * 0.55).rotation.y = -Math.PI / 2;
   }
+  g.userData.doors = doors;
   return g;
 }
 

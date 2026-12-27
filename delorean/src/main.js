@@ -246,14 +246,23 @@ async function boot() {
   const car = createCar();
   const audio = createAudio();
   let view = 'cockpit', yaw = 0.75, pitch = 0.22, zoom = 1;
-  let holds = 0, burstUntil = 0, keyDown = false, auto = false;
+  let holds = 0, burstUntil = 0, keyDown = false, auto = false, doorsOpen = false;
   const pointers = new Map();
   let pinch = 0;
   let head = 0, headGoal = 0, headMax = 0.45;   // rotazione della testa (rad, positivo = destra)
   const press = () => { audio.start(); burstUntil = performance.now() + 1100; $('hint').classList.add('off'); };
 
   const cv = $('gl');
-  const startGas = (p) => { if (p.mode === 'pending') { p.mode = 'gas'; holds++; press(); } };
+  const startGas = (p) => { if (p.mode === 'pending' && !doorsOpen) { p.mode = 'gas'; holds++; press(); } };
+  function setDoors(open) {
+    doorsOpen = open;
+    $('doors').setAttribute('aria-pressed', open);
+    if (!open) return;
+    auto = false; $('auto').setAttribute('aria-pressed', false);
+    car.v = 0; holds = 0; burstUntil = 0;
+    if (view !== 'exterior') setView('exterior');
+    yaw = 1.05; pitch = 0.18;
+  }
   cv.addEventListener('pointerdown', (e) => {
     try { cv.setPointerCapture(e.pointerId); } catch { /* puntatore sintetico */ }
     const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, down: performance.now(), mode: 'pending' };
@@ -297,7 +306,7 @@ async function boot() {
     pointers.delete(e.pointerId);
     clearTimeout(p.timer);
     if (p.mode === 'gas') holds = Math.max(0, holds - 1);
-    else if (p.mode === 'pending' && e.type === 'pointerup') press();    // tocco rapido
+    else if (p.mode === 'pending' && e.type === 'pointerup' && !doorsOpen) press();    // tocco rapido
     else if (p.mode === 'look') {                                        // scatto su strada o date
       const moved = head - p.from;
       headGoal = moved > 0.07 ? headMax : moved < -0.07 ? 0 : headGoal > headMax / 2 ? headMax : 0;
@@ -325,6 +334,7 @@ async function boot() {
     $('hud').classList.toggle('show', v === 'exterior');
   }
   for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
+  $('doors').addEventListener('click', () => setDoors(!doorsOpen));
   $('sound').addEventListener('click', () => { audio.start(); $('sound').setAttribute('aria-pressed', audio.toggle()); });
   $('auto').addEventListener('click', () => { audio.start(); auto = !auto; $('auto').setAttribute('aria-pressed', auto); });
 
@@ -367,7 +377,8 @@ async function boot() {
     vr += ((rpmToDeg(units) - needleR) * 190 - vr * 17) * dt; needleR += vr * dt;
 
     renderer.toneMappingExposure = 1.2;
-    model.update(dt, t, car);
+    if (doorsOpen && (car.v > 1 || view !== 'exterior')) setDoors(false);
+    model.update(dt, t, car, doorsOpen);
 
     road.uDist.value = dist % 4000;
     road.uSpeed.value = roll;
@@ -505,7 +516,7 @@ async function boot() {
   }
   requestAnimationFrame(frame);
   $('load').remove();
-  window.__sim = { orbit: (y, p, z) => { yaw = y; pitch = p; zoom = z; }, car, setView, worlds };
+  window.__sim = { setDoors, orbit: (y, p, z) => { yaw = y; pitch = p; zoom = z; }, car, setView, worlds };
 }
 
 boot().catch((e) => { $('load').textContent = 'Errore: ' + e.message; console.error(e); });

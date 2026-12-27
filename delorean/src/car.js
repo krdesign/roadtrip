@@ -27,7 +27,7 @@ export function createModel(dashTexture, timeUnit) {
   const M = {
     steel: new THREE.MeshPhysicalMaterial({ color: 0xe4e8ee, metalness: 0.92, roughness: 0.4, roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.25, clearcoat: 0.25 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x1c1e23, metalness: 0.55, roughness: 0.42 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x0a1218, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.72 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0x0b1620, metalness: 0.75, roughness: 0.08, transparent: true, opacity: 0.95, envMapIntensity: 0.8 }),
     rubber: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.92 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xe8e8ec, metalness: 1, roughness: 0.12 }),
     iron: new THREE.MeshStandardMaterial({ color: 0x8a8e98, metalness: 0.9, roughness: 0.42 }),
@@ -75,7 +75,10 @@ export function createModel(dashTexture, timeUnit) {
         gl_FragColor=vec4(col*dot_*inten+vec3(.012),1.);
       }`,
   });
-  body.add(createBody(M, tailMat));
+  const coupe = createBody(M, tailMat);
+  body.add(coupe);
+  const { doors } = coupe.userData;
+  let doorA = 0, doorV = 0;
 
   const wheels = [];
   for (const x of WHEEL_X) for (const z of [1, -1]) {
@@ -161,16 +164,10 @@ export function createModel(dashTexture, timeUnit) {
     pedals.push(p);
   }
 
-  // montanti visibili dall'abitacolo
-  const frame = new THREE.Group();
-  for (const z of [0.76, -0.76]) mesh(tube([[0.74, 0.84, z], [-0.08, 1.31, z * 0.98]], 0.032, 4), M.dark, 0, 0, 0, frame);
-  mesh(tube([[-0.08, 1.31, -0.75], [-0.08, 1.31, 0.75]], 0.032, 4), M.dark, 0, 0, 0, frame);
-  interior.add(frame);
-
   // abitacolo completo, solo nella vista Cockpit: sostituisce i pezzi provvisori
   const cabinShell = createCockpitShell();
   interior.add(cabinShell);
-  const spare = [floor, cockpit, frame, tunnel];
+  const spare = [floor, cockpit, tunnel];
   function setCockpit(on, portrait) {
     for (const o of cabinShell.userData.roof) o.visible = !portrait;
 
@@ -181,7 +178,12 @@ export function createModel(dashTexture, timeUnit) {
 
   // ───── animazione ─────
   let wheelA = 0, heat = 0, squat = 0, squatV = 0;
-  function update(dt, t, car) {
+  function update(dt, t, car, open) {
+    // molla smorzata: salgono decise e si assestano, come con i pistoni a gas
+    doorV += (((open ? 1 : 0) - doorA) * 14 - doorV * 5.5) * Math.min(dt, 0.05);
+    doorA += doorV * Math.min(dt, 0.05);
+    if (!open && doorA < 0) doorA = doorV = 0;
+    for (const d of doors) d.pivot.rotation.x = -d.s * 1.2 * doorA;
     wheelA += (car.v / car.WHEEL_R + car.slip * 40) * dt;
     for (const w of wheels) w.spin.rotation.z = -(w.rear ? wheelA : wheelA - car.slip * 0.3);
     heat += (car.load - heat) * dt * (car.load > heat ? 0.6 : 0.25);

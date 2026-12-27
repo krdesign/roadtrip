@@ -32,3 +32,5 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Velocità: scie (`src/speed.js`), sfocatura radiale, FOV che si allarga, paracarri, paesaggio a 1,35×.
 - Ergonomia da pilota seduto: occhio a ~85 cm dal quadro, volante davanti al quadro (~57 cm), quadro ridotto a 48 cm (mani usate solo per verificare le proporzioni, poi rimosse).
 - Carrozzeria rifatta: DMC-12 futuristica con superfici arrotondate (`src/body.js`). Vista "Pezzi", meccanica interna e contatore pezzi rimossi (richiesta: niente effetto Lego).
+- Porte ad ali di gabbiano apribili col tasto "Porte" (si chiudono se si accelera). Rimosso il vecchio telaio che sporgeva dal vetro; vetri più scuri.
+- Render statici isometrici: `delorean/renders/` (normale e con flash), generati da `delorean/still.html` (`?flash`).
