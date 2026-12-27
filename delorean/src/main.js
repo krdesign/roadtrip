@@ -10,6 +10,7 @@ import { createCar } from './physics.js';
 import { createAudio } from './audio.js';
 import { createTimeCircuits } from './timecircuits.js';
 import { createWorlds, WORLDS } from './worlds.js';
+import { createStreaks } from './speed.js';
 
 const $ = (id) => document.getElementById(id);
 const V3 = THREE.Vector3;
@@ -142,6 +143,7 @@ async function boot() {
   scene.add(ground);
 
   const worlds = createWorlds(scene, { skyU, sun: moon, hemi });
+  const streaks = createStreaks(scene);
 
   // particelle: fiamme, fumo gomme, scintille
   function particles(max, additive, soft) {
@@ -211,12 +213,12 @@ async function boot() {
   }));
   composer.addPass(bloom);
   const fx = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uCenter: { value: new THREE.Vector2(0.5, 0.55) } },
+    uniforms: { tDiffuse: { value: null }, uKeep: { value: 0 }, uSpeed: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uCenter: { value: new THREE.Vector2(0.5, 0.55) } },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uSpeed,uTime,uFlash; uniform vec2 uCenter; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uSpeed,uTime,uFlash,uKeep; uniform vec2 uCenter; varying vec2 vUv;
       void main(){
         vec2 d=vUv-uCenter; float r=length(d);
-        float amt=uSpeed*smoothstep(.22,.75,r)*.05;
+        float amt=uSpeed*uSpeed*smoothstep(.16,.7,r)*.11*mix(1.,smoothstep(.56,.7,vUv.y),uKeep);  // nel cockpit il quadro resta nitido
         vec3 c=vec3(0.);
         for(int i=0;i<8;i++){
           vec2 u=vUv-d*amt*(float(i)/7.);
@@ -248,19 +250,37 @@ async function boot() {
   let holds = 0, burstUntil = 0, keyDown = false, auto = false;
   const pointers = new Map();
   let pinch = 0;
+  let head = 0, headGoal = 0, headMax = 0.45;   // rotazione della testa (rad, positivo = destra)
   const press = () => { audio.start(); burstUntil = performance.now() + 1100; $('hint').classList.add('off'); };
 
   const cv = $('gl');
+  const startGas = (p) => { if (p.mode === 'pending') { p.mode = 'gas'; holds++; press(); } };
   cv.addEventListener('pointerdown', (e) => {
     try { cv.setPointerCapture(e.pointerId); } catch { /* puntatore sintetico */ }
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    holds++; press();
+    const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, down: performance.now(), mode: 'pending' };
+    pointers.set(e.pointerId, p);
+    // nel cockpit aspetto un attimo per capire se è uno swipe
+    if (view === 'cockpit') p.timer = setTimeout(() => startGas(p), 160);
+    else startGas(p);
   });
   cv.addEventListener('pointermove', (e) => {
     const p = pointers.get(e.pointerId);
     if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     p.x = e.clientX; p.y = e.clientY;
+    if (view === 'cockpit') {
+      const tx = p.x - p.x0;
+      const early = p.mode === 'gas' && performance.now() - p.down < 450;
+      if ((p.mode === 'pending' || early) && Math.abs(tx) > 24 && Math.abs(tx) > Math.abs(p.y - p.y0)) {
+        clearTimeout(p.timer);
+        if (p.mode === 'gas') { holds = Math.max(0, holds - 1); burstUntil = 0; }
+        p.mode = 'look';
+        p.from = head;
+      }
+      // trascino la scena: dito verso sinistra = guardo a destra
+      if (p.mode === 'look') headGoal = THREE.MathUtils.clamp(p.from - (tx / innerWidth) * 1.1, -0.25, headMax);
+      return;
+    }
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -271,20 +291,36 @@ async function boot() {
       pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, -0.02, 1.25);
     }
   });
-  const release = (e) => { if (pointers.delete(e.pointerId)) holds = Math.max(0, holds - 1); pinch = 0; };
+  const release = (e) => {
+    const p = pointers.get(e.pointerId);
+    pinch = 0;
+    if (!p) return;
+    pointers.delete(e.pointerId);
+    clearTimeout(p.timer);
+    if (p.mode === 'gas') holds = Math.max(0, holds - 1);
+    else if (p.mode === 'pending' && e.type === 'pointerup') press();    // tocco rapido
+    else if (p.mode === 'look') {                                        // scatto su strada o date
+      const moved = head - p.from;
+      headGoal = moved > 0.07 ? headMax : moved < -0.07 ? 0 : headGoal > headMax / 2 ? headMax : 0;
+    }
+  };
   cv.addEventListener('pointerup', release);
   cv.addEventListener('pointercancel', release);
+  $('look').addEventListener('click', () => { headGoal = headGoal > headMax / 2 ? 0 : headMax; });
   cv.addEventListener('wheel', (e) => { zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.001), 0.45, 1.8); }, { passive: true });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('keydown', (e) => {
+    if (view === 'cockpit' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) headGoal = e.code === 'ArrowRight' ? headMax : 0;
     if ((e.code === 'Space' || e.code === 'ArrowUp') && e.target === document.body) { e.preventDefault(); if (!keyDown) press(); keyDown = true; }
   });
   addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') keyDown = false; });
-  addEventListener('blur', () => { holds = 0; keyDown = false; pointers.clear(); });
+  addEventListener('blur', () => { holds = 0; keyDown = false; for (const p of pointers.values()) clearTimeout(p.timer); pointers.clear(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); });
 
   function setView(v) {
     view = v;
+    head = headGoal = 0;
+    for (const p of pointers.values()) clearTimeout(p.timer);
     for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === v);
     if (v === 'exterior') { yaw = 0.75; pitch = 0.2; zoom = 1; }
     if (v === 'parts') { yaw = 2.3; pitch = 0.45; zoom = 1; }
@@ -303,7 +339,6 @@ async function boot() {
     composer.setPixelRatio(DPR);
     composer.setSize(w, h);
     camera.aspect = w / h;
-    model.placeTime(w < h);
     camera.updateProjectionMatrix();
     fire.mat.uniforms.uH.value = smoke.mat.uniforms.uH.value = rain.mat.uniforms.uH.value = h * DPR;
   }
@@ -325,7 +360,8 @@ async function boot() {
     car.step(dt, pressed);
     audio.update(car);
     const mph = car.mph(), speed = Math.min(1, mph / 95);
-    dist += car.v * dt;
+    const roll = car.v * 1.35;   // il paesaggio scorre un po' più veloce del reale: si percepisce meglio
+    dist += roll * dt;
 
     // lancette con inerzia
     vm += ((mphToDeg(mph) - needleM) * 130 - vm * 16) * dt; needleM += vm * dt;
@@ -339,8 +375,9 @@ async function boot() {
     for (const d of model.doors) d.hinge.rotation.x = -d.z * 1.05 * THREE.MathUtils.smoothstep(explode, 0, 1) * (1 - Math.min(1, speed * 4));
 
     road.uDist.value = dist % 4000;
-    road.uSpeed.value = car.v * (1 - explode);
-    worlds.update(dt, t, car.v * (1 - explode), explode);
+    road.uSpeed.value = roll * (1 - explode);
+    worlds.update(dt, t, roll * (1 - explode), explode);
+    streaks(dist, speed * (1 - explode));
 
     // salto temporale a 88 mph: lampo, sparizione, nuova epoca
     if (jumpT < 0 && armed && mph >= 88 && view !== 'parts') { jumpT = 0; armed = false; flash = 1; }
@@ -401,19 +438,11 @@ async function boot() {
     footwell.intensity = view === 'cockpit' ? 0.3 : 0;
     let wantFov = 42;
     if (view === 'cockpit') {
-      const c = model.cluster;
-      c.updateWorldMatrix(true, false);
-      c.getWorldPosition(tmp);
-      norm.set(0, 0, 1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion()));
-      wantFov = narrow ? 72 : 60;
-      const tan = Math.tan(THREE.MathUtils.degToRad(wantFov) / 2);
-      const fit = narrow ? 1.04 : aspect > 2 ? 0.62 : 0.8;   // quota di schermo occupata dagli strumenti
-      const span = narrow ? model.dashSize.w : 1.21;          // in orizzontale: quadro + contatori
-      if (!narrow) tmp.z += 0.175;
-      const d = span / (2 * tan * aspect * fit);
-      wantPos.copy(tmp).addScaledVector(norm, d);
-      wantPos.y += d * (narrow ? 0.16 : 0.24);
-      wantAim.copy(tmp); wantAim.y += d * (narrow ? -0.04 : -0.085);
+      // occhi di un pilota seduto: 85 cm dal quadro, 57 cm dal volante, un po' più in alto
+      model.interior.updateWorldMatrix(true, false);
+      wantFov = narrow ? 72 : aspect > 2 ? 44 : 52;
+      wantPos.set(-0.45, 1.14, -0.3).applyMatrix4(model.interior.matrixWorld);
+      wantAim.set(0.4, narrow ? 0.85 : 0.875, narrow ? -0.3 : -0.22).applyMatrix4(model.interior.matrixWorld);
     } else {
       const parts = view === 'parts';
       const R = (parts ? 8.6 : 6.4) * zoom * Math.max(1, (parts ? 1.25 : 1.15) / aspect);
@@ -424,17 +453,35 @@ async function boot() {
     }
     const k = Math.min(1, dt * 4);
     camPos.lerp(wantPos, k); camAim.lerp(wantAim, k);
-    fov += (wantFov + car.throttle * (view === 'cockpit' ? 1.5 : 3) - fov) * k;
+    fov += (wantFov + car.throttle * 3 + (view === 'cockpit' ? speed * speed * 9 : 0) - fov) * k;
     camera.fov = fov;
     lift += ((view === 'exterior' ? 0.14 : 0) - lift) * k;
     camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * lift, innerWidth, innerHeight);
     camera.position.copy(camPos);
-    const shake = (speed * 0.006 + car.load * 0.0025 + car.slip * 0.006 + flash * 0.02) * calm * (view === 'cockpit' ? 0.18 : 1);
+    const shake = (speed * 0.006 + car.load * 0.0025 + car.slip * 0.006 + flash * 0.02) * calm * (view === 'cockpit' ? 0.3 : 1);
+    // testa che ruota dal quadro verso le date
+    const look = $('look');
+    look.hidden = !(view === 'cockpit' && narrow);
+    if (view === 'cockpit') {
+      model.timeUnit.getWorldPosition(tmp);
+      const toDates = Math.atan2(tmp.z - camPos.z, tmp.x - camPos.x);
+      headMax = narrow ? toDates : 0.3;
+      head += (Math.min(headGoal, headMax) - head) * Math.min(1, dt * 7);
+      const turned = THREE.MathUtils.clamp(head / headMax, 0, 1);
+      if (narrow) camera.fov = fov * (1 - 0.3 * turned);    // ci si avvicina un po' per leggere
+      camera.updateProjectionMatrix();
+      const text = turned > 0.5 ? '‹ Strada' : 'Date ›';
+      if (look.textContent !== text) look.textContent = text;
+    }
     camera.position.x += (Math.random() - 0.5) * shake;
     camera.position.y += (Math.random() - 0.5) * shake;
-    camera.lookAt(camAim);
+    if (view === 'cockpit') {
+      tmp.subVectors(camAim, camPos).applyAxisAngle(new V3(0, 1, 0), -head).add(camera.position);
+      camera.lookAt(tmp);
+    } else camera.lookAt(camAim);
 
-    fx.uniforms.uSpeed.value = speed * calm * (view === 'cockpit' ? 0.45 : 1);
+    fx.uniforms.uSpeed.value = speed * calm;
+    fx.uniforms.uKeep.value = view === 'cockpit' ? 1 : 0;
     fx.uniforms.uTime.value = t;
     fx.uniforms.uFlash.value = flash * flash * 0.8;
     bloom.strength = view === 'cockpit' ? 0.22 : 0.32 + road.uFire.value * 0.3;

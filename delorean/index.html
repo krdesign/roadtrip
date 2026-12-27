@@ -25,6 +25,8 @@
   @keyframes p{50%{box-shadow:0 0 18px rgba(227,94,23,.7)}}
   @media (max-width:520px){button{padding:9px 9px;font-size:12px}nav{gap:5px}}
   @media (min-width:521px){nav{bottom:calc(8px + env(safe-area-inset-bottom))}button{padding:7px 12px}}
+  #look{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(150px + env(safe-area-inset-top));border-color:#e35e17;color:#fff}
+  #look[hidden]{display:none}
   @media (prefers-reduced-motion:reduce){#hint{animation:none}}
   @media (max-height:520px){#hud{width:min(380px,50vw)}header b{font-size:28px}#hint{top:12px}}
   #load{position:fixed;inset:0;display:grid;place-items:center;background:#05070c;letter-spacing:.2em;color:#e35e17;pointer-events:none}
@@ -42,6 +44,7 @@
 </header>
 <div id="hint">Tocca e tieni premuto per accelerare</div>
 <canvas id="hud" aria-hidden="true"></canvas>
+<button id="look" hidden>Date ›</button>
 <nav aria-label="Comandi">
   <button data-view="cockpit" aria-pressed="true">Cockpit</button>
   <button data-view="exterior" aria-pressed="false">Esterno</button>

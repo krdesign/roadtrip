@@ -55,6 +55,9 @@ export function createCockpitShell() {
   box(0.12, 0.34, 1.62, M.soft, 0.56, 0.475, 0, 0.04);
   box(0.16, 0.1, 1.62, M.black, 0.52, 0.29, 0, 0.03);
   box(0.02, 0.006, 1.5, M.alu, 0.497, 0.625, 0);
+  // palpebra/supporto del quadro e delle date
+  box(0.09, 0.05, 0.3, M.black, 0.45, 0.728, -0.3, 0.015);
+  box(0.09, 0.035, 0.18, M.black, 0.45, 0.72, 0.075, 0.012);
   // bocchette
   for (const z of [-0.66, 0.02, 0.6, 0.71]) {
     box(0.015, 0.055, 0.1, M.black, 0.497, 0.57, z, 0.008);

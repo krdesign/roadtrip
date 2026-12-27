@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createCockpitShell } from './cockpit.js';
 import { createYoke } from './yoke.js';
+import { createHands } from './driver.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const V3 = THREE.Vector3;
@@ -429,30 +430,27 @@ export function createModel(dashTexture, timeUnit) {
   mesh(shell, M.dark, 0, 0, -0.06, cluster);
   const ringPts = stadium(DW + 0.012, DH + 0.012).getSpacedPoints(120).map((p) => new V3(p.x, p.y, 0.008));
   mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ringPts, true), 200, 0.006, 8, true), M.chrome, 0, 0, 0, cluster);
-  cluster.position.set(0.41, 0.875, DZ);
+  cluster.position.set(0.4, 0.838, DZ);
+  cluster.scale.setScalar(0.57);   // 48 cm: misura da quadro vero
   cluster.rotation.order = 'YXZ';
   cluster.rotation.y = -Math.PI / 2;
-  cluster.rotation.x = -0.13;
+  cluster.rotation.x = -0.24;
   part(cluster, interior, [-0.1, 1.75, 0]);
 
-  // contatori temporali: in orizzontale a destra del quadro, in verticale sopra
+  // contatori temporali: a destra del quadro, appoggiati alla plancia
   timeUnit.rotation.order = 'YXZ';
+  timeUnit.position.set(0.39, 0.812, 0.075);
+  timeUnit.scale.setScalar(0.7);
+  timeUnit.rotation.set(-0.2, -Math.PI / 2 - 0.36, 0);
   part(timeUnit, interior, [-0.35, 1.45, 0.9]);
-  const timeHome = parts[parts.length - 1].home;
-  const placeTime = (portrait) => {
-    if (portrait) timeHome.set(0.45, 1.215, DZ);
-    else timeHome.set(0.39, 0.826, 0.305);
-    timeUnit.position.copy(timeHome);
-    timeUnit.rotation.set(-0.12, -Math.PI / 2 - (portrait ? 0 : 0.3), 0);
-    timeUnit.scale.setScalar(portrait ? 1.3 : 1);
-  };
-  placeTime(false);
 
   const wheelPivot = new THREE.Group();
-  wheelPivot.position.set(0.17, 0.625, DZ);
+  wheelPivot.position.set(0.11, 0.745, DZ);
   wheelPivot.rotation.z = -0.3;
   const sw = new THREE.Group(); wheelPivot.add(sw);
   sw.add(createYoke(M));
+  const hands = createHands();
+  sw.add(hands);
   sw.scale.set(1, 0.86, 0.86);   // proporzioni rispetto al quadro (0,35 m contro 0,84)
   // piantone
   mesh(cyl(0.03, 0.06, 20), M.alu, 0.035, 0, 0, wheelPivot).rotation.z = Math.PI / 2;
@@ -477,9 +475,8 @@ export function createModel(dashTexture, timeUnit) {
   interior.add(cabinShell);
   const spare = [floor, cockpit, frame, tunnel];
   function setCockpit(on, portrait) {
-    // compensa la prospettiva: in orizzontale la camera è di lato, il volante va centrato sul quadro
-    parts.find((p) => p.obj === wheelPivot).home.z = DZ + (on && !portrait ? 0.042 : 0);
     for (const o of cabinShell.userData.roof) o.visible = !portrait;
+    hands.visible = on;
     cabinShell.visible = on;
     mech.visible = !on;
     for (const o of spare) o.visible = !on;
@@ -548,7 +545,7 @@ export function createModel(dashTexture, timeUnit) {
   root.traverse((o) => { if (o.isMesh) count++; });
 
   return {
-    root, body, mech, interior, update, cluster, placeTime, setCockpit, doors, engine, count,
+    root, body, mech, interior, update, cluster, timeUnit, setCockpit, doors, engine, count,
     dashSize: { w: DW, h: DH },
     glass: M.glass, steel: M.steel,
   };
