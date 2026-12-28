@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { textureSets, metricUV } from './textures.js';
+import { cityTime } from './facades.js';
 
 export const SEED = 1985;
 export const BLOCK = 24, BLOCKS = 8;
@@ -119,6 +120,14 @@ export function createCity(scene) {
         mvPosition.x += uBlockX[gl_InstanceID / ${per}];
         mvPosition = modelViewMatrix * mvPosition;
         gl_Position = projectionMatrix * mvPosition;`);
+      if (look.flicker) {
+        sh.uniforms.uTime = cityTime;
+        sh.vertexShader = 'uniform float uTime; varying float vFlick;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          float id = fract(sin(float(gl_InstanceID) * 91.73) * 4375.54);
+          float beat = fract(sin(floor(uTime * 13. + id * 50.) * 12.989) * 43758.55);
+          vFlick = id > .8 ? (beat > .7 ? .12 : 1.) : 1.;`);
+        sh.fragmentShader = 'varying float vFlick;\n' + sh.fragmentShader;
+      }
       if (look.tile) metricUV(sh, look.tile);
       // sporco che sale da terra e ruggine alla base dei metalli
       if (look.grime) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -152,10 +161,10 @@ export function createCity(scene) {
   type('clad', wallBox(), mapped(T.metal, { envMapIntensity: 1.3 }), 26, { tile: 3, grime: 2.5, rust: true });
   // vetri: scuri e a specchio; quelli accesi emettono luce
   type('window', new THREE.PlaneGeometry(1, 1), std({ roughness: 0.06, metalness: 0.85, envMapIntensity: 1.4 }), 1100,
-    { emit: 'float on = smoothstep(.1, .2, max(vColor.r, max(vColor.g, vColor.b))); totalEmissiveRadiance = vColor * on * 1.25; diffuseColor.rgb *= 1. - on * .9;' });
+    { emit: 'float on = smoothstep(.1, .2, max(vColor.r, max(vColor.g, vColor.b))); totalEmissiveRadiance = vColor * on * 1.7; diffuseColor.rgb *= 1. - on * .9;' });
   const words = atlas();
   type('sign', new THREE.PlaneGeometry(1, 1), std({ map: words, emissiveMap: words, emissive: 0xffffff, roughness: 0.3, side: THREE.DoubleSide }), 24,
-    { emit: 'totalEmissiveRadiance *= vColor * 1.45; diffuseColor.rgb *= .1;' });
+    { flicker: true, emit: 'totalEmissiveRadiance *= vColor * 1.6 * vFlick; diffuseColor.rgb *= .1;' });
   type('walk', wallBox(), mapped(T.plaster, { envMapIntensity: 0.4 }), 40, { tile: 2 });
   type('pole', poleGeometry(), mapped(T.metal, { envMapIntensity: 1.2 }), 4, { tile: 1.2, grime: 1.3, rust: true });
   type('lamp', box(0.28, 0.05, 0.4), std({ roughness: 0.2 }), 4, light(3));
@@ -181,6 +190,8 @@ export function createCity(scene) {
   }
 
   let style = 0;
+  const glowing = Array.from({ length: BLOCKS }, () => []);
+  let here = null;
   const FLOOR = 1.5;
   // palazzo con fronte verso la strada: finestre sul fronte e sul fianco che si vede arrivando
   function building(r, s, x, side, front, w, floors, depth, detail) {
@@ -199,7 +210,7 @@ export function createCity(scene) {
           const [wx, wz] = f.at((c - (cols - 1) / 2) * (f.n / cols));
           const on = r() < (rowLit ? 0.85 : s.litRate);
           const hex = on ? r.pick(s.lit) : s.dark;
-          put('window', on ? color.set(hex).multiplyScalar(r(0.45, 1)).getHex() : hex,
+          put('window', on ? color.set(hex).multiplyScalar(0.18 + 0.82 * r() ** 1.6).getHex() : hex,
             wx, 1.35 + level * FLOOR + 0.35, wz, 0.66, style === 2 ? 1.1 : 0.82, 1, f.ry);
         }
       }
@@ -216,13 +227,15 @@ export function createCity(scene) {
   function sign(r, s, x, y, z, w, h, ry) {
     const word = s.words[0] + r.int(s.words[1] - s.words[0]);
     const i = put('sign', r.pick(s.signs), x, y, z, w, h, 1, ry);
-    if (i >= 0) tiles.array[i] = word;
+    if (i >= 0) { tiles.array[i] = word; here.push({ x, y, z, hex: color.getHex() }); }
   }
 
   function fill(slot, num) {
     const s = STYLES[style], r = rng(style, num), mod = ((num % BLOCKS) + BLOCKS) % BLOCKS;
     for (const t of Object.values(types)) { t.base = slot * t.per; t.n = 0; }
     const x0 = -BLOCK / 2;
+    here = glowing[slot];
+    here.length = 0;
 
     for (const side of [-1, 1]) {
       // marciapiede: lastre, cordolo e banchina di sosta
@@ -293,15 +306,45 @@ export function createCity(scene) {
   const place = () => numbers.forEach((n, slot) => (blockX.value[slot] = n * BLOCK - dist));
   const rebuild = () => numbers.forEach((n, slot) => fill(slot, n));
 
+  const lampLights = Array.from({ length: 4 }, () => new THREE.PointLight(0xffffff, 0, 20, 2));
+  const signLights = Array.from({ length: 3 }, () => new THREE.PointLight(0xffffff, 0, 18, 2));
+  group.add(...lampLights, ...signLights);
+  const near = [];
+  function shine() {
+    // i pali sono a x ≡ -6 - dist (mod 12): i due che stringono l'auto, per lato
+    const ahead = (((-6 - dist) % 12) + 12) % 12;
+    lampLights.forEach((l, i) => {
+      const x = i < 2 ? ahead : ahead - 12;
+      l.position.set(x, 5.2, i % 2 ? 7.8 : -7.8);
+      l.color.set(STYLES[style].lamp);
+      l.intensity = 75 * (1 - Math.abs(x) / 12);
+    });
+    near.length = 0;
+    for (let slot = 0; slot < BLOCKS; slot++) for (const s of glowing[slot]) {
+      const x = s.x + blockX.value[slot];
+      if (Math.abs(x) < 16) near.push({ ...s, x });
+    }
+    near.sort((a, b) => Math.abs(a.x) - Math.abs(b.x));
+    const edge = Math.abs(near[signLights.length]?.x ?? 16);
+    signLights.forEach((l, i) => {
+      const s = near[i];
+      if (!s) return (l.intensity = 0);
+      l.position.set(s.x, s.y, s.z - Math.sign(s.z) * 1.2);
+      l.color.set(s.hex);
+      l.intensity = 45 * Math.max(0, 1 - Math.abs(s.x) / edge);
+    });
+  }
+
   return {
     group,
-    setStyle(i) { style = i; rebuild(); place(); },
+    setStyle(i) { style = i; rebuild(); place(); shine(); },
     update(d) {
       dist = d;
       numbers.forEach((n, slot) => {
         while (numbers[slot] * BLOCK - dist < -HALF) { numbers[slot] += BLOCKS; fill(slot, numbers[slot]); }
       });
       place();
+      shine();
     },
     get instances() { return Object.values(types).reduce((a, t) => a + t.mesh.count, 0); },
   };

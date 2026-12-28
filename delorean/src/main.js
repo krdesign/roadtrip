@@ -234,7 +234,7 @@ async function boot() {
   // post: bloom + sfocatura di velocità, aberrazione, vignetta
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.4, 1.05);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.26, 0.4, 1.2);   // soglia alta, forza bassa: brillano solo le luci
   // limita i picchi HDR: un singolo riflesso non deve accecare il bloom
   composer.addPass(new ShaderPass({
     uniforms: { tDiffuse: { value: null } },
@@ -517,7 +517,7 @@ async function boot() {
     fx.uniforms.uKeep.value = view === 'cockpit' ? 1 : 0;
     fx.uniforms.uTime.value = t;
     fx.uniforms.uFlash.value = flash * flash * 0.8;
-    bloom.strength = view === 'cockpit' ? 0.22 : 0.32 + road.uFire.value * 0.3;
+    bloom.strength = view === 'cockpit' ? 0.18 : 0.24 + road.uFire.value * 0.3;
 
     time.update(mph);
 

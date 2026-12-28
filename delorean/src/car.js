@@ -38,7 +38,7 @@ export function createModel(dashTexture, timeUnit, onEngage) {
     red: new THREE.MeshStandardMaterial({ color: 0xc4200f, metalness: 0.6, roughness: 0.3 }),
     orange: new THREE.MeshStandardMaterial({ color: 0xe35e17, metalness: 0.7, roughness: 0.35 }),
     leather: new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.62 }),
-    head: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.7, 2) }),
+    head: new THREE.MeshStandardMaterial({ color: 0x101418, emissive: 0xdfeaff, emissiveIntensity: 2.6, roughness: 0.15 }),
     disc: new THREE.MeshStandardMaterial({ color: 0x77787c, metalness: 1, roughness: 0.35, emissive: 0xff3a00, emissiveIntensity: 0 }),
     hot: new THREE.MeshStandardMaterial({ color: 0x4a4440, metalness: 0.9, roughness: 0.4, emissive: 0xff5a10, emissiveIntensity: 0 }),
   };

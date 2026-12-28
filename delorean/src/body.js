@@ -150,8 +150,8 @@ export function createBody(M, tailMat) {
       const x = x0 + (x1 - x0) * (i / steps), y = yOf(x);
       return [x, y, side * (sideZ(section, x, y) + out)];
     });
-  const cyan = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.9, 2.6) });
-  const amber = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.75, 0.1) });
+  const cyan = new THREE.MeshStandardMaterial({ color: 0x041014, emissive: 0x42d8ff, emissiveIntensity: 1.9, roughness: 0.2 });
+  const amber = new THREE.MeshStandardMaterial({ color: 0x140a02, emissive: 0xff8a1c, emissiveIntensity: 2.4, roughness: 0.2 });
 
   // porte ad ali di gabbiano: la cerniera corre lungo il tetto
   const HY = 1.29, HZ = 0.15;
