@@ -42,3 +42,5 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Leva del cambio abbassata e accorciata rispetto al volante.
 - Tolto il piano di lamiera sopra l'abitacolo; sedili avanti (x -0,36), cambio più lontano dal volante.
 - Piantone dello sterzo fino alla paratia (soffietto, flangia, leve); pedali con braccio, basi sotto i sedili, moquette. Il motore DeLorean è posteriore: lo sterzo va verso l'anteriore.
+- Step 1 (città): `src/city.js`, un InstancedMesh per tipo, seme fisso 1985, 8 blocchi da 24 m riciclati. Draw call del solo scenario: 164/265/143 → 48/10/22 (1985/1955/2055).
+- Step 2 (in corso): materiali PBR con mappe da canvas (sRGB solo sul colore). La carrozzeria resta senza graffi né ruggine.

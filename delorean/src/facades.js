@@ -39,33 +39,6 @@ function patch(material, uniforms, body) {
 
 const uni = (a, b) => ({ uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) } });
 
-// mattoni, finestre con telaio e davanzale, cornicione (anni '50)
-export function brickFacade(color) {
-  return patch(new THREE.MeshStandardMaterial({ color, roughness: 0.88 }), uni(0xefe3cc, 0x1c2530), `
-    vec2 b=uv*vec2(3.2,8.); b.x+=mod(floor(b.y),2.)*.5;
-    vec2 bw=fwidth(b)+.02;
-    float brick=rect(fract(b),vec2(.47,.42),bw);
-    float fade=clamp(1.-max(bw.x,bw.y)*2.,0.,1.);
-    diffuseColor.rgb*=mix(1.,mix(1.35,.82+.36*h21(floor(b)),brick),fade*side);
-    diffuseColor.rgb*=.82+.3*vn(uv*.9+seed*20.);              // intonaco consumato
-    diffuseColor.rgb*=mix(1.,.7,side*smoothstep(1.2,0.,uv.y)); // sporco a terra
-    vec2 cell=vec2(uv.x/1.6+.5, (uv.y-2.8)/1.55);
-    float on=side*step(0.,cell.y)*step(uv.y,vS.y-.55)*step(abs(uv.x),wide*.5-.5);
-    vec2 f=fract(cell), w=fwidth(cell);
-    float frame=rect(f,vec2(.31,.36),w)*on, glass=rect(f,vec2(.26,.31),w)*on;
-    float cross_=max(1.-smoothstep(.01,.01+w.x,abs(f.x-.5)),1.-smoothstep(.012,.012+w.y,abs(f.y-.54)));
-    float sill=rect(vec2(f.x,f.y+.39),vec2(.36,.035),w)*on;
-    diffuseColor.rgb=mix(diffuseColor.rgb,uA,max(frame,sill));
-    float lit=step(.55,h21(floor(cell)+seed*31.));
-    float curtain=step(.5,f.y)*step(.32,abs(f.x-.5)*2.+h21(floor(cell))*.2);
-    diffuseColor.rgb=mix(diffuseColor.rgb,uB,glass*(1.-cross_));
-    glowC=vec3(1.,.62,.26)*lit*glass*(1.-cross_)*(1.-curtain*.55)*(.5+.5*f.y);
-    rough=glass>.5?.12:-1.;
-    float corn=side*step(vS.y-.34,uv.y);
-    diffuseColor.rgb=mix(diffuseColor.rgb,uA*(.75+.25*step(.5,fract(uv.x*3.))),corn);
-  `);
-}
-
 // pannelli di cemento con giunti e colature (centro commerciale 1985)
 export function concreteFacade(color) {
   return patch(new THREE.MeshStandardMaterial({ color, roughness: 0.92 }), uni(0x000000, 0x000000), `
@@ -74,29 +47,6 @@ export function concreteFacade(color) {
     diffuseColor.rgb*=mix(1.,mix(.55,1.,seam.x*seam.y),side);
     diffuseColor.rgb*=.75+.5*vn(uv*2.3)*vn(uv*.4+seed*9.)+.15;
     diffuseColor.rgb*=1.-.45*side*smoothstep(.55,.85,vn(vec2(uv.x*3.,uv.y*.25)))*smoothstep(vS.y*.3,vS.y,uv.y);
-  `);
-}
-
-// grattacielo in vetro: griglia di finestre, nervature al neon, dati che scorrono
-export function towerFacade(neonA, neonB, k = 1) {
-  return patch(new THREE.MeshStandardMaterial({ color: 0x0d0a18, metalness: 0.85, roughness: 0.22 }), { ...uni(neonA, neonB), uK: { value: k } }, `
-    vec2 cell=uv*vec2(2.2,1.6), w=fwidth(cell);
-    float fade=clamp(1.-max(w.x,w.y)*1.3,0.,1.);
-    float win=rect(fract(cell),vec2(.38,.3),w)*side;
-    float r=h21(floor(cell)+seed*57.);
-    float floorOn=step(.82,h21(vec2(floor(cell.y),seed*13.)));
-    float lit=max(step(.72,r),floorOn*step(.2,r));
-    vec3 tint=mix(vec3(.7,.85,1.),mix(uA,uB,step(.5,h21(floor(cell*.25)+seed))),step(.35,h21(floor(cell)*1.7)));
-    float avg=.11;
-    glowC=tint*mix(avg,win*lit,fade)*(.55+.6*h21(floor(cell)*3.1))*side*1.5;
-    // banda dati che sale
-    float band=side*step(abs(fract(uv.y/11.-uTime*.09+seed)-.5),.035);
-    glowC+=uB*band*(.4+1.6*step(.5,h21(floor(vec2(uv.x*6.,uv.y*9.-uTime*9.)))));
-    float rib=side*smoothstep(.09,.04,abs(abs(uv.x)-wide*.5+.14));
-    glowC+=uA*rib*(1.4+.6*sin(uTime*2.+uv.y*.6+seed*20.));
-    diffuseColor.rgb*=1.+.8*step(.93,fract(uv.y/3.2))*side;
-    glowC*=uK;
-    rough=win>.5?.08:.35;
   `);
 }
 
