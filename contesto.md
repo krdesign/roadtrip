@@ -46,4 +46,5 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Step 2 (fatto): `src/textures.js`, materiali PBR con mappe da canvas (sRGB solo sul colore). La carrozzeria resta senza graffi né ruggine.
 - Step 3 (fatto): `src/reflect.js`, riflesso planare a metà risoluzione (strada esclusa). Draw call totali in esterno ~775 → ~1170.
 - Step 4 (fatto): luci emissive PBR, finestre con intensità varie, insegne che tremolano, bloom soglia 1.2 e forza 0.18-0.24, 7 luci vere che seguono lampioni e insegne vicine.
-- Step 5 (in corso): coni volumetrici e nebbia in quota.
+- Step 5 (fatto): `src/volumetric.js`, coni additivi sotto i lampioni e davanti ai fari (senza scrittura in profondità), nebbia che cresce con distanza e bassa quota.
+- Da verificare: fluidità su telefono reale (riflesso planare + 7 luci aggiunte pesano).

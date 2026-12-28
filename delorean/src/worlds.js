@@ -10,17 +10,17 @@ export const WORLDS = [
   {
     name: 'PARCHEGGIO · 1985',
     sky: { low: C(0x05080f), high: C(0x010208), glow: C(0xff6a20, 0.12), glow2: C(0x2060a0, 0.14) },
-    fog: C(0x070a12), density: 0.018, sun: C(0xcfdcff), sunI: 2.2, hemi: C(0x9ab4e8), hemiI: 0.8,
+    fog: C(0x141a2c), density: 0.022, sun: C(0xcfdcff), sunI: 2.2, hemi: C(0x9ab4e8), hemiI: 0.8,
   },
   {
     name: 'PIAZZA · 1955',
     sky: { low: C(0x0b1636), high: C(0x02040e), glow: C(0xffa84a, 0.16), glow2: C(0x4a6ad0, 0.2) },
-    fog: C(0x0a1024), density: 0.015, sun: C(0xb8ccff), sunI: 1.7, hemi: C(0x7f98d8), hemiI: 0.8,
+    fog: C(0x1a2448), density: 0.021, sun: C(0xb8ccff), sunI: 1.7, hemi: C(0x7f98d8), hemiI: 0.8,
   },
   {
     name: 'METROPOLI · 2055',
     sky: { low: C(0x1a0630), high: C(0x02010a), glow: C(0xff1f9a, 0.45), glow2: C(0x10d0ff, 0.3) },
-    fog: C(0x180828), density: 0.016, sun: C(0x9ad8ff), sunI: 1.8, hemi: C(0xc080ff), hemiI: 1.1,
+    fog: C(0x3c1452), density: 0.021, sun: C(0x9ad8ff), sunI: 1.8, hemi: C(0xc080ff), hemiI: 1.1,
   },
 ];
 

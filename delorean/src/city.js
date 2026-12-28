@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { textureSets, metricUV } from './textures.js';
 import { cityTime } from './facades.js';
+import { beamGeometry, beamMaterial } from './volumetric.js';
 
 export const SEED = 1985;
 export const BLOCK = 24, BLOCKS = 8;
@@ -173,6 +174,16 @@ export function createCity(scene) {
   type('car', carGeometry(), std({ vertexColors: true, metalness: 0.7, roughness: 0.18, envMapIntensity: 1.3 }), 10);
   type('post', box(0.1, 0.84, 0.1, 0, 0.42, 0), mapped(T.metal), 8, { tile: 0.8, grime: 0.45, rust: true });
   type('glint', box(0.13, 0.16, 0.13), std({ roughness: 0.15 }), 8, light(2.4));
+  // fasci sotto i lampioni: stesso scorrimento a blocchi, materiale a parte
+  {
+    const per = 4;
+    const material = beamMaterial({ uniforms: { uBlockX: blockX }, offset: `p.x += uBlockX[gl_InstanceID / ${per}];`, strength: 0.42 });
+    const mesh = new THREE.InstancedMesh(beamGeometry(), material, per * BLOCKS);
+    mesh.frustumCulled = false;
+    for (let i = 0; i < per * BLOCKS; i++) mesh.setColorAt(i, color.set(0xffffff));
+    group.add(mesh);
+    types.beam = { mesh, per, n: 0, base: 0 };
+  }
   const tiles = new THREE.InstancedBufferAttribute(new Float32Array(24 * BLOCKS), 1);
   types.sign.mesh.geometry.setAttribute('aTile', tiles);
 
@@ -279,6 +290,7 @@ export function createCity(scene) {
         const x = x0 + 6 + k * 12;
         put('pole', s.pole, x, 0, side * 9.0, 1, r(0.96, 1.04), 1, side > 0 ? Math.PI : 0);
         put('lamp', s.lamp, x, 5.45, side * 7.8);
+        put('beam', s.lamp, x, 5.42, side * 7.8, 2.3, 5.4, 2.3);
         for (const [dy, dz] of [[5.6, 0], [5.2, 0.16], [4.75, -0.14]]) put('wire', 0x0a0a0c, x, dy, side * 9 + dz, 12, r(0.2, 0.5), 1);
       }
       for (let k = 0; k < 4; k++) {

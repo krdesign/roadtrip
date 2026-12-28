@@ -12,6 +12,7 @@ import { createTimeCircuits } from './timecircuits.js';
 import { createWorlds, WORLDS } from './worlds.js';
 import { textureSets } from './textures.js';
 import { createMirror } from './reflect.js';
+import { createHeadBeams } from './volumetric.js';
 import { createStreaks } from './speed.js';
 import { createJumpFx } from './jumpfx.js';
 
@@ -173,6 +174,8 @@ async function boot() {
   ground.receiveShadow = true;
   scene.add(ground);
 
+  const beams = createHeadBeams();
+  scene.add(beams.group);
   const worlds = createWorlds(scene, { skyU, sun: moon, hemi });
   const streaks = createStreaks(scene);
 
@@ -515,6 +518,8 @@ async function boot() {
 
     fx.uniforms.uSpeed.value = speed * calm;
     fx.uniforms.uKeep.value = view === 'cockpit' ? 1 : 0;
+    beams.group.visible = view !== 'interior' && !vanished;
+    beams.material.uniforms.uStrength.value = view === 'cockpit' ? 0.13 : 0.5;
     fx.uniforms.uTime.value = t;
     fx.uniforms.uFlash.value = flash * flash * 0.8;
     bloom.strength = view === 'cockpit' ? 0.18 : 0.24 + road.uFire.value * 0.3;
