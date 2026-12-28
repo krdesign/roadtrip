@@ -1,6 +1,7 @@
 // Tre ambientazioni che scorrono all'infinito: parcheggio 1985, piazza 1955, città 2055.
 import * as THREE from 'three';
-import { cityTime, concreteFacade, shopWindow, hologram } from './facades.js';
+import { cityTime, shopWindow, hologram } from './facades.js';
+import { textureSets, surface } from './textures.js';
 import { createCity, rng, CITY_LOOP } from './city.js';
 
 const C = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
@@ -33,7 +34,7 @@ function sign(text, color, w, h, k = 2.2, bg = null) {
   g.fillText(text, 256, c.height / 2 + 2, 490);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, color: C(0xffffff, k), side: THREE.DoubleSide }));
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: k, color: 0x111111, transparent: true, roughness: 0.3, side: THREE.DoubleSide }));
 }
 
 export function createWorlds(scene, { skyU, sun, hemi }) {
@@ -43,7 +44,7 @@ export function createWorlds(scene, { skyU, sun, hemi }) {
     if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o }));
     return mats.get(k);
   };
-  const lit = (color, k) => new THREE.MeshBasicMaterial({ color: C(color, k) });
+  const lit = (color, k) => std(0x000000, { emissive: color, emissiveIntensity: k, roughness: 0.25 });
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   const cylGeo = new THREE.CylinderGeometry(1, 1, 1, 12);
   const add = (parent, geo, mat, [x, y, z], [w, h, d]) => {
@@ -65,7 +66,8 @@ export function createWorlds(scene, { skyU, sun, hemi }) {
   const rand = rng(7);                     // seme fisso anche per ologrammi e traffico
   const city = createCity(scene);
 
-  const mall = concreteFacade(0x4a4452), glassFront = shopWindow();
+  const T = textureSets();
+  const mall = surface(T.plaster, 3.2, { color: 0x6a6272 }), glassFront = shopWindow();
 
   // ───── 1985: parcheggio di un centro commerciale ─────
   world();
@@ -97,7 +99,7 @@ export function createWorlds(scene, { skyU, sun, hemi }) {
   const clockHands = [];
   for (const x of [0, 96]) {             // torre dell'orologio
     const m = mover(1, x, -19);
-    const stone = concreteFacade(0xd9cbb0);
+    const stone = surface(T.brick, 2.4, { color: 0xf0e2c8 });
     box(m, stone, [0, 4, 0], [14, 8, 4]);
     for (let k = -5; k <= 5; k += 2.5) cyl(m, std(0xf0e6d2), [k, 3, 2.3], 0.35, 6);
     box(m, stone, [0, 6.6, 2.2], [13, 0.9, 0.8]);

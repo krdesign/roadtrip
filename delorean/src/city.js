@@ -2,6 +2,7 @@
 // Stesso seme = stessa città a ogni avvio.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { textureSets, metricUV } from './textures.js';
 
 export const SEED = 1985;
 export const BLOCK = 24, BLOCKS = 8;
@@ -60,7 +61,7 @@ function atlas() {                       // tutte le scritte in un'unica texture
   const g = c.getContext('2d'), h = c.height / WORDS.length;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   WORDS.forEach((word, i) => {
-    g.fillStyle = 'rgb(46,46,46)'; g.fillRect(4, i * h + 4, 504, h - 8);
+    g.fillStyle = 'rgb(20,20,20)'; g.fillRect(4, i * h + 4, 504, h - 8);
     g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(10, i * h + 10, 492, h - 20);
     g.fillStyle = '#fff';
     g.font = `800 ${h * 0.6}px "Arial Narrow", Arial, sans-serif`;
@@ -110,7 +111,7 @@ export function createCity(scene) {
   const types = {};
 
   // ogni blocco possiede una fascia fissa di istanze: scorre con un solo uniform, si riscrive quando rientra
-  function type(name, geo, material, per) {
+  function type(name, geo, material, per, look = {}) {
     material.onBeforeCompile = (sh) => {
       sh.uniforms.uBlockX = blockX;
       sh.vertexShader = `uniform float uBlockX[${BLOCKS}];\n` + sh.vertexShader.replace('#include <project_vertex>', `
@@ -118,9 +119,19 @@ export function createCity(scene) {
         mvPosition.x += uBlockX[gl_InstanceID / ${per}];
         mvPosition = modelViewMatrix * mvPosition;
         gl_Position = projectionMatrix * mvPosition;`);
+      if (look.tile) metricUV(sh, look.tile);
+      // sporco che sale da terra e ruggine alla base dei metalli
+      if (look.grime) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        float low = 1. - smoothstep(0., ${look.grime.toFixed(2)}, vMetric.y);
+        diffuseColor.rgb *= 1. - .6 * low;
+        ${look.rust ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19,.055,.012), low * low * (.6 + .4 * sin(vMetric.y * 31. + vMetric.x * 47.)));' : ''}`);
+      if (look.emit) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        ${look.emit}`);
       if (name === 'sign') sh.vertexShader = 'attribute float aTile;\n' + sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
-        vMapUv = vec2(uv.x, 1. - (aTile + 1. - uv.y) / ${WORDS.length}.);`);
+        vMapUv = vec2(uv.x, 1. - (aTile + 1. - uv.y) / ${WORDS.length}.);
+        vEmissiveMapUv = vMapUv;`);
     };
+    material.envMap = scene.environment;
     material.customProgramCacheKey = () => `city-${name}-${per}`;
     const mesh = new THREE.InstancedMesh(geo, material, per * BLOCKS);
     mesh.frustumCulled = false;
@@ -130,18 +141,29 @@ export function createCity(scene) {
     types[name] = { mesh, per, n: 0, base: 0 };
   }
   const std = (o) => new THREE.MeshStandardMaterial(o);
-  const glow = (k, o) => new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), ...o });
+  const T = textureSets();
+  const mapped = (set, o) => std({ ...set, roughness: 1, metalness: set === T.metal ? 1 : 0, ...o });
+  // le luci: stesso materiale PBR, l'emissione prende il colore dell'istanza
+  const light = (k) => ({ emit: `totalEmissiveRadiance = vColor * ${k.toFixed(2)}; diffuseColor.rgb *= .1;` });
+  const wallBox = () => box(1, 1, 1, 0, 0.5, 0);
 
-  type('wall', box(1, 1, 1, 0, 0.5, 0), std({ roughness: 0.85 }), 40);
-  type('window', new THREE.PlaneGeometry(1, 1), glow(1.25), 1100);
-  type('sign', new THREE.PlaneGeometry(1, 1), glow(1.9, { map: atlas(), side: THREE.DoubleSide }), 24);
-  type('walk', box(1, 1, 1, 0, 0.5, 0), std({ roughness: 0.9 }), 40);
-  type('pole', poleGeometry(), std({ metalness: 0.7, roughness: 0.45 }), 4);
-  type('lamp', box(0.28, 0.05, 0.4), glow(3), 4);
-  type('wire', wireGeometry(), std({ roughness: 0.6, metalness: 0.4 }), 14);
-  type('car', carGeometry(), std({ vertexColors: true, metalness: 0.65, roughness: 0.32 }), 10);
-  type('post', box(0.1, 0.84, 0.1, 0, 0.42, 0), std({ color: 0x9a9da4, roughness: 0.5 }), 8);
-  type('glint', box(0.13, 0.16, 0.13), glow(2.4), 8);
+  type('brick', wallBox(), mapped(T.brick, { envMapIntensity: 0.35 }), 26, { tile: 2.4, grime: 1.8 });
+  type('plaster', wallBox(), mapped(T.plaster, { envMapIntensity: 0.5 }), 48, { tile: 3.2, grime: 1.4 });
+  type('clad', wallBox(), mapped(T.metal, { envMapIntensity: 1.3 }), 26, { tile: 3, grime: 2.5, rust: true });
+  // vetri: scuri e a specchio; quelli accesi emettono luce
+  type('window', new THREE.PlaneGeometry(1, 1), std({ roughness: 0.06, metalness: 0.85, envMapIntensity: 1.4 }), 1100,
+    { emit: 'float on = smoothstep(.1, .2, max(vColor.r, max(vColor.g, vColor.b))); totalEmissiveRadiance = vColor * on * 1.25; diffuseColor.rgb *= 1. - on * .9;' });
+  const words = atlas();
+  type('sign', new THREE.PlaneGeometry(1, 1), std({ map: words, emissiveMap: words, emissive: 0xffffff, roughness: 0.3, side: THREE.DoubleSide }), 24,
+    { emit: 'totalEmissiveRadiance *= vColor * 1.45; diffuseColor.rgb *= .1;' });
+  type('walk', wallBox(), mapped(T.plaster, { envMapIntensity: 0.4 }), 40, { tile: 2 });
+  type('pole', poleGeometry(), mapped(T.metal, { envMapIntensity: 1.2 }), 4, { tile: 1.2, grime: 1.3, rust: true });
+  type('lamp', box(0.28, 0.05, 0.4), std({ roughness: 0.2 }), 4, light(3));
+  type('wire', wireGeometry(), std({ roughness: 0.55, metalness: 0.3 }), 14);
+  // carrozzeria pulita e lucida, senza graffi né ruggine
+  type('car', carGeometry(), std({ vertexColors: true, metalness: 0.7, roughness: 0.18, envMapIntensity: 1.3 }), 10);
+  type('post', box(0.1, 0.84, 0.1, 0, 0.42, 0), mapped(T.metal), 8, { tile: 0.8, grime: 0.45, rust: true });
+  type('glint', box(0.13, 0.16, 0.13), std({ roughness: 0.15 }), 8, light(2.4));
   const tiles = new THREE.InstancedBufferAttribute(new Float32Array(24 * BLOCKS), 1);
   types.sign.mesh.geometry.setAttribute('aTile', tiles);
 
@@ -163,8 +185,10 @@ export function createCity(scene) {
   // palazzo con fronte verso la strada: finestre sul fronte e sul fianco che si vede arrivando
   function building(r, s, x, side, front, w, floors, depth, detail) {
     const h = 1.2 + floors * FLOOR, z = side * (front + depth / 2), wall = r.pick(s.walls);
-    put('wall', wall, x, 0, z, w, h, depth);
-    put('wall', s.trim, x, h, z, w + 0.25, 0.18, depth + 0.25);
+    const skin = style === 2 ? 'clad' : r() < 0.55 ? 'brick' : 'plaster';
+    // il colore dell'istanza moltiplica la mappa: lo schiarisco per non spegnerla
+    put(skin, color.set(wall).multiplyScalar(style === 2 ? 3.2 : 1.5).getHex(), x, 0, z, w, h, depth);
+    put('plaster', s.trim, x, h, z, w + 0.25, 0.18, depth + 0.25);
     const faces = [{ n: w, at: (u) => [x + u, side * (front - 0.02)], ry: side > 0 ? Math.PI : 0 }];
     if (detail) faces.push({ n: depth, at: (u) => [x - w / 2 - 0.02, z + u], ry: -Math.PI / 2 });
     for (const f of faces) {

@@ -39,17 +39,6 @@ function patch(material, uniforms, body) {
 
 const uni = (a, b) => ({ uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) } });
 
-// pannelli di cemento con giunti e colature (centro commerciale 1985)
-export function concreteFacade(color) {
-  return patch(new THREE.MeshStandardMaterial({ color, roughness: 0.92 }), uni(0x000000, 0x000000), `
-    vec2 p=uv/vec2(2.4,1.2), w=fwidth(p)*1.5;
-    vec2 seam=smoothstep(vec2(0.),w+.012,abs(fract(p)-.5)*-1.+.5);
-    diffuseColor.rgb*=mix(1.,mix(.55,1.,seam.x*seam.y),side);
-    diffuseColor.rgb*=.75+.5*vn(uv*2.3)*vn(uv*.4+seed*9.)+.15;
-    diffuseColor.rgb*=1.-.45*side*smoothstep(.55,.85,vn(vec2(uv.x*3.,uv.y*.25)))*smoothstep(vS.y*.3,vS.y,uv.y);
-  `);
-}
-
 // vetrina illuminata con scaffali, merce, sagome e riflesso
 export function shopWindow() {
   return patch(new THREE.MeshStandardMaterial({ color: 0x120c08, roughness: 0.12, metalness: 0.3 }), uni(0xffc57a, 0x7a3a20), `

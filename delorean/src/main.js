@@ -10,6 +10,7 @@ import { createCar } from './physics.js';
 import { createAudio } from './audio.js';
 import { createTimeCircuits } from './timecircuits.js';
 import { createWorlds, WORLDS } from './worlds.js';
+import { textureSets } from './textures.js';
 import { createStreaks } from './speed.js';
 import { createJumpFx } from './jumpfx.js';
 
@@ -95,11 +96,14 @@ async function boot() {
 
   // strada: asfalto bagnato procedurale, che scorre
   const road = { uDist: { value: 0 }, uSpeed: { value: 0 }, uFire: { value: 0 }, uLab: skyU.uLab, uMode: { value: 0 } };
-  const roadMat = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: 0.55, metalness: 0.35 });
+  // asfalto: mappe ripetute ogni 4 m, che scorrono con la distanza
+  const asphalt = textureSets().asphalt;
+  for (const t of [asphalt.map, asphalt.roughnessMap, asphalt.normalMap]) t.repeat.set(40, 15);
+  const roadMat = new THREE.MeshStandardMaterial({ map: asphalt.map, roughnessMap: asphalt.roughnessMap, normalMap: asphalt.normalMap, roughness: 1, metalness: 0.1, normalScale: new THREE.Vector2(0.45, 0.45), envMap: scene.environment, envMapIntensity: 0.4 });
   roadMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, road);
     sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
-    sh.fragmentShader = `varying vec3 vW; uniform float uDist,uSpeed,uFire,uLab,uMode;
+    sh.fragmentShader = `varying vec3 vW; uniform float uDist,uSpeed,uFire,uLab,uMode; float puddle;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
@@ -107,13 +111,16 @@ async function boot() {
       .replace('#include <color_fragment>', `#include <color_fragment>
         float x=vW.x+uDist;
         float blur=1.+uSpeed*.25;
-        float grain=n(vec2(x*40./blur,vW.z*40.));
-        float wet=smoothstep(.45,.75,n(vec2(x*.35,vW.z*.6))+.25*n(vec2(x*1.6,vW.z*2.2)));
-        diffuseColor.rgb*=.6+grain*.8;
+        // pozzanghere e aloni d'acqua asciugata
+        float water=n(vec2(x*.3,vW.z*.55))+.28*n(vec2(x*1.4,vW.z*2.1))+.06*n(vec2(x*7./blur,vW.z*9.));
+        puddle=smoothstep(.74,.8,water)*(1.-uLab);
+        float damp=smoothstep(.56,.74,water)*(1.-uLab);
+        float tide=smoothstep(.022,0.,abs(water-.6))+.6*smoothstep(.018,0.,abs(water-.52));
+        float wear=.45+diffuseColor.r*9.;
         float dash=step(abs(abs(vW.z)-1.75),.06)*step(fract(x/4.),.5);
         float edge=step(abs(abs(vW.z)-5.2),.08);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.77,.72),dash);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.45,.08),edge);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.77,.72)*wear,dash);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.45,.08)*wear,edge);
         if(uMode<.5){ // stalli del parcheggio
           float az=abs(vW.z);
           float stall=step(abs(fract(x/3.)-.5),.02)*step(5.4,az)*step(az,9.5)+step(abs(az-9.5),.05);
@@ -124,9 +131,13 @@ async function boot() {
         }
         vec2 gq=abs(fract(vW.xz*2.)-.5);
         float grid=step(.485,max(gq.x,gq.y))*smoothstep(9.,2.,length(vW.xz));
+        diffuseColor.rgb*=1.-.35*damp-.35*puddle;
+        diffuseColor.rgb+=vec3(.012,.013,.015)*tide*(1.-puddle);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.035,.045)+grid*vec3(.08,.2,.3),uLab);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor=mix(mix(.62,.24,wet),.6,uLab);`)
+        roughnessFactor=mix(mix(mix(roughnessFactor,.35,damp),.07,puddle),.6,uLab);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal=normalize(mix(normal,nonPerturbedNormal,max(puddle,uLab)));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // scie di fuoco a 88 mph
         float lane=exp(-pow((abs(vW.z)-.84)*16.,2.));
@@ -381,6 +392,7 @@ async function boot() {
 
     road.uDist.value = dist % 4000;
     road.uSpeed.value = roll;
+    for (const tx of [asphalt.map, asphalt.roughnessMap, asphalt.normalMap]) tx.offset.x = (dist / 4) % 1;
     worlds.update(dt, t, roll);
     streaks(dist, speed);
 
