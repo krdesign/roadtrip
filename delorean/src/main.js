@@ -11,6 +11,7 @@ import { createAudio } from './audio.js';
 import { createTimeCircuits } from './timecircuits.js';
 import { createWorlds, WORLDS } from './worlds.js';
 import { textureSets } from './textures.js';
+import { createMirror } from './reflect.js';
 import { createStreaks } from './speed.js';
 import { createJumpFx } from './jumpfx.js';
 
@@ -100,10 +101,12 @@ async function boot() {
   const asphalt = textureSets().asphalt;
   for (const t of [asphalt.map, asphalt.roughnessMap, asphalt.normalMap]) t.repeat.set(40, 15);
   const roadMat = new THREE.MeshStandardMaterial({ map: asphalt.map, roughnessMap: asphalt.roughnessMap, normalMap: asphalt.normalMap, roughness: 1, metalness: 0.1, normalScale: new THREE.Vector2(0.45, 0.45), envMap: scene.environment, envMapIntensity: 0.4 });
+  const mirror = createMirror();
   roadMat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, road);
+    Object.assign(sh.uniforms, road, mirror.uniforms);
     sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
-    sh.fragmentShader = `varying vec3 vW; uniform float uDist,uSpeed,uFire,uLab,uMode; float puddle;
+    sh.fragmentShader = `varying vec3 vW; uniform float uDist,uSpeed,uFire,uLab,uMode; float puddle, damp;
+      uniform sampler2D uMirror; uniform mat4 uMirrorMatrix;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
@@ -114,7 +117,7 @@ async function boot() {
         // pozzanghere e aloni d'acqua asciugata
         float water=n(vec2(x*.3,vW.z*.55))+.28*n(vec2(x*1.4,vW.z*2.1))+.06*n(vec2(x*7./blur,vW.z*9.));
         puddle=smoothstep(.74,.8,water)*(1.-uLab);
-        float damp=smoothstep(.56,.74,water)*(1.-uLab);
+        damp=smoothstep(.56,.74,water)*(1.-uLab);
         float tide=smoothstep(.022,0.,abs(water-.6))+.6*smoothstep(.018,0.,abs(water-.52));
         float wear=.45+diffuseColor.r*9.;
         float dash=step(abs(abs(vW.z)-1.75),.06)*step(fract(x/4.),.5);
@@ -138,6 +141,22 @@ async function boot() {
         roughnessFactor=mix(mix(mix(roughnessFactor,.35,damp),.07,puddle),.6,uLab);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal=normalize(mix(normal,nonPerturbedNormal,max(puddle,uLab)));`)
+      .replace('#include <opaque_fragment>', `
+        // riflesso planare: deformato dalle normali, sfocato in verticale, più forte di taglio
+        vec3 nW=inverseTransformDirection(normal,viewMatrix);
+        vec4 rc=uMirrorMatrix*vec4(vW,1.);
+        vec2 ruv=rc.xy/rc.w+nW.xz*mix(.045,.008,puddle);
+        float spread=mix(mix(.022,.012,damp),.0025,puddle);
+        vec3 refl=vec3(0.); float sum=0.;
+        for(int i=-4;i<=4;i++){
+          float g=exp(-float(i*i)/8.);
+          refl+=texture2D(uMirror,ruv+vec2(0.,float(i)*spread*.5)).rgb*g; sum+=g;
+        }
+        refl/=sum;
+        float graze=pow(1.-clamp(normalize(cameraPosition-vW).y,0.,1.),3.);
+        float k=mix(mix(.07,.22,damp),.62,puddle)*mix(1.,2.4,graze)*(1.-uLab);
+        outgoingLight=mix(outgoingLight,refl,clamp(k,0.,.95));
+        #include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // scie di fuoco a 88 mph
         float lane=exp(-pow((abs(vW.z)-.84)*16.,2.));
@@ -359,6 +378,7 @@ async function boot() {
     camera.updateProjectionMatrix();
     fire.mat.uniforms.uH.value = smoke.mat.uniforms.uH.value = rain.mat.uniforms.uH.value = h * DPR;
     jumpFx.resize(h * DPR);
+    mirror.resize(w * DPR, h * DPR);
   }
   addEventListener('resize', resize);
   resize();
@@ -519,6 +539,7 @@ async function boot() {
     const gear = car.v < 0.3 && !pressed ? 'N' : String(car.gear + 1);
     if (gear !== shownGear) $('gear').textContent = shownGear = gear;
 
+    mirror.render(renderer, scene, camera, ground);
     composer.render();
     requestAnimationFrame(frame);
   }

@@ -44,4 +44,5 @@ Avvio locale: `cd delorean && python3 -m http.server`.
 - Piantone dello sterzo fino alla paratia (soffietto, flangia, leve); pedali con braccio, basi sotto i sedili, moquette. Il motore DeLorean è posteriore: lo sterzo va verso l'anteriore.
 - Step 1 (città): `src/city.js`, un InstancedMesh per tipo, seme fisso 1985, 8 blocchi da 24 m riciclati. Draw call del solo scenario: 164/265/143 → 48/10/22 (1985/1955/2055).
 - Step 2 (fatto): `src/textures.js`, materiali PBR con mappe da canvas (sRGB solo sul colore). La carrozzeria resta senza graffi né ruggine.
-- Step 3 (in corso): riflesso planare sull'asfalto bagnato.
+- Step 3 (fatto): `src/reflect.js`, riflesso planare a metà risoluzione (strada esclusa). Draw call totali in esterno ~775 → ~1170.
+- Step 4 (in corso): bloom emissivo. Step 5: luce volumetrica e nebbia.
